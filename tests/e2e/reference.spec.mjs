@@ -49,7 +49,7 @@ test('every rendered rank share, win share and interval matches the identical Py
       }
     }
     const pairToggle = page.getByText('Pairwise comparisons', {exact: true});
-    if (await page.locator('details').getAttribute('open') === null) await pairToggle.click();
+    if (await page.locator('details').filter({has: pairToggle}).getAttribute('open') === null) await pairToggle.click();
     const pair = page.getByRole('table', {name: 'Pairwise win share'});
     for (const [row, entries] of report.pairwise_win_share.entries()) {
       for (const [column, share] of entries.entries()) {

@@ -9,6 +9,11 @@ const numberFormat = new Intl.NumberFormat('en-US');
 const percent = share => (share * 100).toFixed(1) + '%';
 const maxAlternatives = 10;
 const maxCriteria = 8;
+const heatColors = {
+  neutral: [247, 248, 251],
+  high: [25, 61, 148],
+  low: [144, 75, 35],
+};
 
 function el(tag, text, attributes = {}) {
   const node = document.createElement(tag);
@@ -22,6 +27,12 @@ function button(text, click, attributes = {}) {
   node.addEventListener('click', click);
   return node;
 }
+
+const methodology = $('method');
+document.querySelector('a[href="#method"]').addEventListener('click', () => {
+  methodology.open = true;
+});
+if (location.hash === '#method') methodology.open = true;
 
 let preset = 0;
 let model;
@@ -61,6 +72,7 @@ function drawLabel(draws) {
 function markPreviousRun() {
   if (completed && completed.revision !== revision) {
     $('run-meta').textContent = 'Previous run · ' + drawLabel(completed.config.draws);
+    results.classList.add('stale');
   }
 }
 
@@ -119,7 +131,7 @@ function renderEditor(focusLabel) {
   const previousScroll = matrix.querySelector('.scroll')?.scrollLeft ?? 0;
   const scroll = el('div', undefined, {class: 'scroll', tabindex: 0, role: 'region', 'aria-label': 'Model input matrix'});
   const table = el('table', undefined, {class: 'editor', 'aria-label': 'Editable criteria, weights and utilities'});
-  table.style.setProperty('--editor-width', (125 + model.criteria.length * 108) + 'px');
+  table.style.setProperty('--editor-width', (144 + model.criteria.length * 116) + 'px');
   const heading = table.createTHead().insertRow();
   heading.append(el('th', 'Alternative', {scope: 'col'}));
   model.criteria.forEach((name, j) => {
@@ -306,10 +318,34 @@ function heatCell(share, description, output, diverging = false) {
     node.setAttribute('aria-pressed', 'true');
     output.textContent = description;
   }, {class: 'cell', 'aria-label': description, 'aria-pressed': 'false', title: description});
-  const intensity = diverging ? Math.abs(share - 0.5) * 2 : share;
-  const hue = (diverging && share < 0.5) || methodIndex === 1 && !diverging ? '155, 101, 27' : '32, 89, 68';
-  node.style.backgroundColor = 'rgba(' + hue + ', ' + (0.025 + intensity * 0.44) + ')';
+  const rgb = heatColor(share, diverging);
+  const luminance = rgb.map(value => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  // Use the higher-contrast foreground for every interpolated background (WCAG sRGB).
+  const lightness = 0.2126 * luminance[0] + 0.7152 * luminance[1] + 0.0722 * luminance[2];
+  node.style.backgroundColor = 'rgb(' + rgb.join(', ') + ')';
+  node.style.color = lightness < 0.179 ? '#fff' : '#000';
   return node;
+}
+
+function heatColor(share, diverging) {
+  const strength = diverging ? Math.abs(share - 0.5) * 2 : share;
+  const end = diverging && share < 0.5 ? heatColors.low : heatColors.high;
+  return heatColors.neutral.map((value, index) => Math.round(value + strength * (end[index] - value)));
+}
+
+function heatLegend(title, diverging = false) {
+  const legend = el('div', undefined, {class: 'heat-legend'});
+  const scale = el('div', undefined, {class: 'heat-scale'});
+  for (const share of [0, 0.25, 0.50, 0.75, 1]) {
+    const tick = el('span', Math.round(share * 100) + '%');
+    tick.style.setProperty('--swatch', 'rgb(' + heatColor(share, diverging).join(', ') + ')');
+    scale.append(tick);
+  }
+  legend.append(el('span', title), scale);
+  return legend;
 }
 
 function intervalText({lower, upper}) {
@@ -327,7 +363,7 @@ function distribution(report) {
   const n = report.alternatives.length;
   const columns = Array.from({length: n}, (_, i) => '#' + (i + 1));
   const {wrapper, body} = plotTable('Alternative', [...columns, 'Avg. rank', 'Baseline'], 'Rank distribution');
-  const detail = el('small', 'Select a cell to inspect its rank share.', {id: 'cell-detail', 'aria-live': 'polite'});
+  const detail = el('small', 'Select a cell to inspect its rank share.', {id: 'cell-detail', class: 'cell-detail', 'aria-live': 'polite'});
   for (const [i, alternative] of report.alternatives.entries()) {
     const row = body.insertRow();
     row.append(el('th', alternative.name, {scope: 'row'}));
@@ -342,7 +378,7 @@ function distribution(report) {
 }
 
 function pairwise(report, open) {
-  const details = el('details');
+  const details = el('details', undefined, {class: 'pairwise'});
   details.open = open;
   details.append(el('summary', 'Pairwise comparisons'));
   details.append(el('small', 'Read across a row to see how often its alternative beats each column. Ties count as half a win.'));
@@ -353,7 +389,7 @@ function pairwise(report, open) {
     header.title = names[i];
     header.append(el('span', ' ' + names[i], {class: 'visually-hidden'}));
   });
-  const detail = el('small', 'Select a matchup to inspect its share and sampling error.', {'aria-live': 'polite'});
+  const detail = el('small', 'Select a matchup to inspect its share and sampling error.', {class: 'cell-detail', 'aria-live': 'polite'});
   report.pairwise_win_share.forEach((shares, i) => {
     const row = body.insertRow();
     row.append(el('th', columns[i] + ' · ' + names[i], {scope: 'row'}));
@@ -364,7 +400,7 @@ function pairwise(report, open) {
         cellUncertainty(report.mc_uncertainty.pairwise_win_share, i, j), detail, true));
     });
   });
-  details.append(wrapper, detail);
+  details.append(heatLegend('Row win share · 50% is even', true), wrapper, detail);
   return details;
 }
 
@@ -374,16 +410,21 @@ function renderResults(keepFocus = false) {
   $('run-meta').textContent = completed.revision === revision
     ? drawLabel(config.draws) + ' · seed ' + config.seed
     : 'Previous run · ' + drawLabel(config.draws);
+  results.classList.toggle('stale', completed.revision !== revision);
   $('run-meta').title = presets[scenario].title + ' · concentration ' + config.concentration + ' · noise ' + config.noise;
 
   const cards = el('div', undefined, {class: 'cards'});
   reports.forEach((report, i) => {
-    const card = el('article', undefined, {class: i ? 'metric topsis' : 'metric'});
+    const card = el('article', undefined, {class: 'metric'});
     const label = report.nominal_winners.length > 1 ? 'Baseline tie · ' : 'Baseline winner · ';
     const uncertainty = report.mc_uncertainty.nominal_winner_mass;
     const se = uncertainty.standard_error;
-    card.append(el('h3', methods[i]), el('strong', percent(report.nominal_winner_mass)),
-      el('small', label + report.nominal_winners.join(', ')),
+    const track = el('div', undefined, {class: 'interval-track', 'aria-hidden': 'true'});
+    track.style.setProperty('--estimate', percent(report.nominal_winner_mass));
+    track.style.setProperty('--lower', percent(uncertainty.lower));
+    track.style.setProperty('--upper', percent(uncertainty.upper));
+    card.append(el('h4', methods[i]), el('strong', percent(report.nominal_winner_mass)),
+      el('small', label + report.nominal_winners.join(', '), {class: 'baseline-label'}), track,
       el('small', '95% MC interval ' + intervalText(uncertainty) +
         (se === null ? ' · SE unavailable' : ' · SE ' + (se * 100).toFixed(2) + ' pp')));
     cards.append(card);
@@ -403,12 +444,15 @@ function renderResults(keepFocus = false) {
   });
   heading.append(el('h3', 'Rank distribution'), toolbar);
   const report = reports[methodIndex];
-  const note = el('small', 'Each row distributes 100% of rank mass across positions. Darker cells indicate higher shares. Lower average rank is better.', {class: 'figure-note'});
+  const note = el('small', 'Each row distributes 100% of rank mass across positions. Lower average rank is better.', {class: 'figure-note'});
   note.append(el('span', ' Scroll across for more columns.', {class: 'scroll-note'}));
   const samplingNote = el('small',
     'Intervals and standard errors describe sampling error under the simulation model. Predictions about real-world outcomes require separate evidence.',
     {id: 'sampling-note', class: 'figure-note'});
-  results.replaceChildren(cards, summary, samplingNote, heading, note, ...distribution(report), pairwise(report, keepPairwise));
+  const stability = el('div', undefined, {class: 'stability-heading'});
+  stability.append(el('h3', 'Winner stability'), el('small', 'First-place share · 0–100% scale'));
+  results.replaceChildren(stability, cards, summary, samplingNote, heading, note,
+    heatLegend('Rank share'), ...distribution(report), pairwise(report, keepPairwise));
   if (keepFocus) toolbar.children[methodIndex].focus();
 }
 
