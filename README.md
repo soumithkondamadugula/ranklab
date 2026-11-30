@@ -64,4 +64,4 @@ Preference and measurement uncertainty follow explicit modeling assumptions. The
 
 ## Provenance
 
-AI assisted the implementation, tests, demo, experiments, benchmarks, figures, and documentation. Reported results come from executed code. Independent human review and external replication remain pending. The browser redesign draws on [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop).
+Developed with substantial AI assistance. Reported benchmarks come from executed code; independent human review and external replication remain pending. See [development provenance](docs/development.md#provenance).

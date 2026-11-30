@@ -52,3 +52,7 @@ python examples/run_experiment.py
 The script writes the [sponsorship results file](../examples/experiment_results.json) using four fictional alternatives, three uncertainty settings, and both scoring methods. Each setting uses 10,000 draws with seed 42. Concentration and utility noise both vary between settings. Results illustrate how rankings change under those combined assumptions.
 
 For the larger experiments, reference-library comparisons, and performance measurements, follow the pinned environments and commands in the [validation report](../validation/README.md#reproduction). Some scripts rewrite their checked-in result files.
+
+## Provenance
+
+AI assisted the implementation, tests, demo, experiments, benchmarks, figures, and documentation. Reported results come from executed code. Independent human review and external replication remain pending. The browser redesign draws on [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop).
