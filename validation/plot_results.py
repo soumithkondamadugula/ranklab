@@ -6,7 +6,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import PercentFormatter, ScalarFormatter
+from matplotlib.ticker import PercentFormatter
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
@@ -34,14 +34,14 @@ def convergence(data, out):
         rows = result["by_draw_count"]
         draws = np.asarray([r["draws"] for r in rows])
         rmse = np.asarray([r["rmse"] for r in rows])
-        ax.loglog(draws, 100 * rmse, color=COLORS[0], marker="o", label="RMSE across 12 seeds")
+        ax.loglog(draws, 100 * rmse, color=COLORS[0], marker="o", label=f'RMSE across {len(rows[0]["runs"])} seeds')
         ax.loglog(draws, 100 * np.asarray([r["mean_reported_se"] for r in rows]),
                   color=COLORS[1], marker="s", linestyle="--", label="Mean reported SE")
         ax.loglog(draws, 100 * rmse[0] * np.sqrt(draws[0] / draws),
                   color="#738086", linestyle=":", label="Reference: 1/√draws")
         ax.set(xticks=draws, xlabel="Draws per run", title=METHODS[method])
         ax.set_xticklabels([f"{n:,}" for n in draws], rotation=30, ha="right")
-        ax.yaxis.set_major_formatter(ScalarFormatter())
+        ax.set_yticks([0.2, 0.5, 1, 2, 4], labels=["0.2", "0.5", "1", "2", "4"])
     axes[0].set_ylabel("Error (percentage points)")
     axes[1].legend(loc="upper right", fontsize=8)
     save(fig, out / "monte-carlo-convergence.svg")
@@ -84,7 +84,8 @@ def benchmarks(root, out):
                        marker=("o", "s", "^")[i], color=COLORS[i], label=label, zorder=3)
         ax.set(xticks=x, xticklabels=layouts, xlabel="Alternatives × criteria",
                ylabel=unit, title=title, yscale="log")
-        ax.yaxis.set_major_formatter(ScalarFormatter())
+        ticks = [0.05, 0.1, 0.2, 0.5, 1, 2, 5] if key == "median_seconds" else [25, 50, 100, 200, 500]
+        ax.set_yticks(ticks, labels=[f"{tick:g}" for tick in ticks])
     axes[0].legend(fontsize=8, loc="upper left")
     save(fig, out / "performance.svg")
 
