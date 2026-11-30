@@ -8,12 +8,12 @@ RankLab is an experimental Python toolkit for decision ranking under uncertain p
 
 [Open the live RankLab demo](https://ranklab-demo.vercel.app/)
 
-![RankLab desktop workspace showing the sponsorship model and rank heatmaps](docs/ranklab-desktop.webp)
+![RankLab desktop workspace showing simulation intervals, rank heatmaps, and pairwise shares](docs/ranklab-desktop.webp)
 
 <details>
 <summary>Mobile results screenshot</summary>
 
-![RankLab mobile view showing the Anchored TOPSIS rank distribution and pairwise matrix](docs/ranklab-mobile.webp)
+![RankLab mobile results showing winner intervals, Anchored TOPSIS ranks, and pairwise shares](docs/ranklab-mobile.webp)
 
 </details>
 
@@ -29,6 +29,27 @@ To run the demo locally, start a static server from the repository root and open
 ```bash
 python -m http.server 8000 --directory demo
 ```
+
+### Browser regression tests
+
+Use Node 22 and Python 3.10 or later. On Linux, install the Playwright browsers and their system dependencies with the command below. On macOS, use `npx playwright install`.
+
+```sh
+python -m pip install -e '.[dev]'
+npm ci
+npx playwright install --with-deps chromium firefox webkit
+npm run test:browser
+```
+
+Playwright serves `demo/` locally. Run a single engine with `npm run test:browser -- --project=chromium`. Use `RANKLAB_PYTHON` to specify the Python executable. To run the smoke test against production:
+
+```sh
+RANKLAB_TEST_URL=https://ranklab-demo.vercel.app/ npm run test:browser -- --project=chromium
+```
+
+GitHub Actions runs the Python suite and all three Playwright engines on pushes and pull requests. Failed tests retain traces and screenshots. The maximum-size test records runtime and animation frames while the worker is calculating. It checks responsiveness and completion within a guard timeout. Results depend on the browser and hardware.
+
+The browser suite includes viewport emulation, sampled keyboard interactions, and axe-core scans on desktop and mobile. These checks cover common failures. Physical-device and assistive-technology testing remain open. The Python comparison injects four identical scenarios, including a tie, so it checks displayed values independently of cross-runtime random streams.
 
 ### Browser parity
 
