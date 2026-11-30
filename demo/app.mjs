@@ -271,7 +271,7 @@ function heatCell(share, description, output, diverging = false) {
   }, {class: 'cell', 'aria-label': description, 'aria-pressed': 'false', title: description});
   const intensity = diverging ? Math.abs(share - 0.5) * 2 : share;
   const hue = (diverging && share < 0.5) || methodIndex === 1 && !diverging ? '155, 101, 27' : '32, 89, 68';
-  node.style.backgroundColor = 'rgba(' + hue + ', ' + (0.04 + intensity * 0.34) + ')';
+  node.style.backgroundColor = 'rgba(' + hue + ', ' + (0.025 + intensity * 0.44) + ')';
   return node;
 }
 
@@ -338,7 +338,7 @@ function renderResults(keepFocus = false) {
   const sameWinners = reports[0].nominal_winners.join('\u0000') === reports[1].nominal_winners.join('\u0000');
   const summary = el('p',
     (sameWinners ? 'Both methods agree on the baseline winner set. ' : 'The methods disagree on the baseline winner set. ') +
-    'The percentages show its share of first place across draws.', {class: 'summary'});
+    'Each percentage is the first-place share of that method’s baseline winner set.', {class: 'summary'});
   const heading = el('div', undefined, {class: 'fig-heading'});
   const toolbar = el('div', undefined, {class: 'view-options', role: 'group', 'aria-label': 'Scoring method'});
   methods.forEach((method, i) => {
@@ -349,7 +349,7 @@ function renderResults(keepFocus = false) {
   });
   heading.append(el('h3', 'Rank distribution'), toolbar);
   const report = reports[methodIndex];
-  const note = el('small', 'Each row shows where an alternative lands across draws. Lower average rank is better.', {class: 'figure-note'});
+  const note = el('small', 'Each row distributes 100% of rank mass across positions. Darker cells indicate higher shares. Lower average rank is better.', {class: 'figure-note'});
   note.append(el('span', ' Scroll across for more columns.', {class: 'scroll-note'}));
   results.replaceChildren(cards, summary, heading, note, ...distribution(report), pairwise(report, keepPairwise));
   if (keepFocus) toolbar.children[methodIndex].focus();
