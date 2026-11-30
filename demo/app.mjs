@@ -5,7 +5,6 @@ const $ = id => document.getElementById(id);
 const matrix = $('matrix');
 const results = $('results');
 const run = document.querySelector('.run');
-const worker = new Worker(new URL('./worker.mjs', import.meta.url), {type: 'module'});
 const numberFormat = new Intl.NumberFormat('en-US');
 const percent = share => (share * 100).toFixed(1) + '%';
 const maxAlternatives = 10;
@@ -61,11 +60,12 @@ function edited() {
   status('Inputs changed. Run the simulation to update results.');
 }
 
-function field({value, label, onEdit, number = false, max, weight = false}) {
+function field({value, label, onEdit, number = false, max, weight = false, description}) {
   const input = number
     ? el('input', undefined, {type: 'number', 'aria-label': label})
     : el('textarea', undefined, {rows: 2, maxlength: 60, 'aria-label': label});
   input.value = value;
+  if (description) input.setAttribute('aria-describedby', description);
   if (!number) input.title = value;
   if (number) {
     input.min = '0';
@@ -89,17 +89,21 @@ function field({value, label, onEdit, number = false, max, weight = false}) {
   return input;
 }
 
-function labelField(value, label, onEdit, removeLabel, onRemove, canRemove) {
+function labelField(value, label, onEdit, removeLabel, onRemove, canRemove, id) {
   const wrapper = el('div', undefined, {class: 'name-field'});
   const remove = button('×', onRemove, {class: 'remove', 'aria-label': removeLabel, title: removeLabel});
   remove.disabled = !canRemove;
-  wrapper.append(field({value, label, onEdit}), remove);
+  const description = el('span', value, {id, class: 'visually-hidden'});
+  wrapper.append(field({value, label, onEdit: name => {
+    description.textContent = name;
+    onEdit(name);
+  }}), description, remove);
   return wrapper;
 }
 
 function renderEditor(focusLabel) {
   const previousScroll = matrix.querySelector('.scroll')?.scrollLeft ?? 0;
-  const scroll = el('div', undefined, {class: 'scroll'});
+  const scroll = el('div', undefined, {class: 'scroll', tabindex: 0, role: 'region', 'aria-label': 'Model input matrix'});
   const table = el('table', undefined, {class: 'editor', 'aria-label': 'Editable criteria, weights and utilities'});
   table.style.setProperty('--editor-width', (125 + model.criteria.length * 108) + 'px');
   const heading = table.createTHead().insertRow();
@@ -113,7 +117,7 @@ function renderEditor(focusLabel) {
         model.values.forEach(row => row.splice(j, 1));
         edited();
         renderEditor('Criterion ' + (Math.min(j, model.criteria.length - 1) + 1));
-      }, model.criteria.length > 1));
+      }, model.criteria.length > 1, 'criterion-name-' + j));
     heading.append(cell);
   });
 
@@ -123,6 +127,7 @@ function renderEditor(focusLabel) {
   model.weights.forEach((value, j) => {
     weightRow.insertCell().append(field({
       value, label: 'Weight for criterion ' + (j + 1), number: true, weight: true,
+      description: 'criterion-name-' + j,
       onEdit: weight => { model.weights[j] = weight; },
     }));
   });
@@ -136,11 +141,12 @@ function renderEditor(focusLabel) {
         model.values.splice(i, 1);
         edited();
         renderEditor('Alternative ' + (Math.min(i, model.names.length - 1) + 1));
-      }, model.names.length > 1));
+      }, model.names.length > 1, 'alternative-name-' + i));
     row.append(cell);
     model.values[i].forEach((value, j) => {
       row.insertCell().append(field({
         value, label: 'Utility for alternative ' + (i + 1) + ', criterion ' + (j + 1), number: true, max: 1,
+        description: 'alternative-name-' + i + ' criterion-name-' + j,
         onEdit: utility => { model.values[i][j] = utility; },
       }));
     });
@@ -214,47 +220,59 @@ function readConfig() {
     noise: $('noise').valueAsNumber, concentration: Number($('concentration-value').value)};
 }
 
+function finishRun() {
+  pending?.worker.terminate();
+  pending = undefined;
+  run.removeAttribute('aria-disabled');
+  results.setAttribute('aria-busy', 'false');
+}
+
+function showRunError(message) {
+  status(message, true);
+  if (!completed) results.replaceChildren(el('p', 'Run the simulation to see results.', {class: 'lede'}));
+}
+
 function simulate() {
+  if (pending?.revision === revision) return;
+  finishRun();
   try {
     const config = readConfig();
-    pending = {revision, config, preset};
-    worker.postMessage({config, revision});
-    run.disabled = true;
+    const worker = new Worker(new URL('./worker.mjs', import.meta.url), {type: 'module'});
+    const snapshot = {worker, revision, config, preset};
+    pending = snapshot;
+    worker.onmessage = ({data}) => {
+      if (pending !== snapshot) return;
+      finishRun();
+      if (data.error) {
+        if (revision === snapshot.revision) showRunError(data.error);
+        return;
+      }
+      completed = {revision: snapshot.revision, config, preset: snapshot.preset, reports: data.reports};
+      status(revision === snapshot.revision ? 'Simulation complete.' : 'Inputs changed. Run the simulation to update results.');
+      renderResults();
+    };
+    worker.onerror = () => {
+      if (pending !== snapshot) return;
+      finishRun();
+      if (revision === snapshot.revision) showRunError('The simulation could not start. Try running it again.');
+    };
+    worker.postMessage(config);
+    run.setAttribute('aria-disabled', 'true');
     results.setAttribute('aria-busy', 'true');
     status('Simulating both methods…');
   } catch (error) {
-    status(error.message, true);
+    finishRun();
+    showRunError(error.message);
   }
 }
+
 $('experiment').addEventListener('submit', event => {
   event.preventDefault();
   simulate();
 });
 
-function finishRun() {
-  pending = undefined;
-  run.disabled = false;
-  results.setAttribute('aria-busy', 'false');
-}
-worker.onmessage = ({data}) => {
-  if (data.revision !== pending?.revision) return;
-  const snapshot = pending;
-  finishRun();
-  if (data.error) {
-    status(data.error, true);
-    return;
-  }
-  completed = {...snapshot, reports: data.reports};
-  status(revision === snapshot.revision ? 'Simulation complete.' : 'Inputs changed. Run the simulation to update results.');
-  renderResults();
-};
-worker.onerror = () => {
-  finishRun();
-  status('The simulation could not start. Reload the page and try again.', true);
-};
-
 function plotTable(first, columns, title) {
-  const wrapper = el('div', undefined, {class: 'scroll'});
+  const wrapper = el('div', undefined, {class: 'scroll', tabindex: 0, role: 'region', 'aria-label': title + ' columns'});
   const table = el('table', undefined, {class: 'plot', 'aria-label': title});
   const header = table.createTHead().insertRow();
   [first, ...columns].forEach(text => header.append(el('th', text, {scope: 'col'})));
@@ -335,7 +353,8 @@ function renderResults(keepFocus = false) {
       el('small', label + report.nominal_winners.join(', ')));
     cards.append(card);
   });
-  const sameWinners = reports[0].nominal_winners.join('\u0000') === reports[1].nominal_winners.join('\u0000');
+  const [first, second] = reports.map(report => report.nominal_winners);
+  const sameWinners = first.length === second.length && first.every((name, i) => name === second[i]);
   const summary = el('p',
     (sameWinners ? 'Both methods agree on the baseline winner set. ' : 'The methods disagree on the baseline winner set. ') +
     'Each percentage is the first-place share of that method’s baseline winner set.', {class: 'summary'});

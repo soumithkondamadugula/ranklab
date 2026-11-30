@@ -17,6 +17,8 @@ def main():
     args = parser.parse_args()
     try:
         data = json.loads(args.input.read_text())
+        if not isinstance(data, dict):
+            raise ValueError("input JSON must be an object")
         result = evaluate(data["values"], data["weights"], names=data.get("names"),
                           method=args.method, draws=args.draws, concentration=args.concentration,
                           noise=args.noise, seed=args.seed)

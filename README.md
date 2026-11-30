@@ -68,11 +68,11 @@ Provide utilities on a fixed 0–1 scale where higher is better. Convert costs t
 
 1. Normalize nonnegative criterion weights to sum to one.
 2. Score each alternative using weighted sum (sum of utility × weight), or anchored TOPSIS (distance to a fixed all-zero nadir divided by the sum of distances to the nadir and all-one ideal, using weighted Euclidean distances).
-3. Sample preference weights from a Dirichlet distribution centered on the normalized weights. Concentration controls dispersion. Zero-weight criteria stay excluded.
+3. Sample preference weights from a Dirichlet distribution centered on the normalized weights. Each active criterion has shape equal to its normalized weight times concentration. Higher concentration reduces dispersion. Zero-weight criteria stay excluded.
 4. Perturb each normalized utility with independent Gaussian noise and clip it to [0, 1]. The same sampled preference weights apply to all alternatives in a scenario.
-5. Recompute ranking per scenario. Exact or near-equal scores (absolute tolerance 1e-12) share rank mass across the occupied positions; pairwise ties count as half wins.
+5. Recompute ranking per scenario. Rank groups compare each score with the highest score in its group, using an absolute tolerance of 1e-12. The group splits its occupied rank positions evenly. Pairwise comparisons apply the same tolerance to each pair independently and award ties half a win.
 
-The report contains nominal scores, rank shares, expected rank, pairwise win shares, and the total first-rank share of the nominal winner(s). All estimates are conditional on the specified sampling model. They are not probabilities that a decision is objectively correct or that a sponsor will respond.
+The report contains nominal scores, rank shares, expected rank, pairwise win shares, and the total first-rank share of the nominal winner(s). All estimates are conditional on the specified sampling model. They are not probabilities that a decision is objectively correct or that a sponsor will respond. A tied baseline winner set can retain all first-place mass even when no single member consistently comes first.
 
 ## Controlled example
 
@@ -97,9 +97,11 @@ RankLab is a small educational and practical robustness workflow, not a novel ra
 
 ## Limitations and next steps
 
-- Independent, clipped Gaussian errors and Dirichlet weights are modeling assumptions; calibrate them against real observations before operational use.
+- Independent, clipped Gaussian errors and Dirichlet weights are modeling assumptions. Clipping pulls utilities near 0 or 1 toward the interior in expectation. The Dirichlet uses one concentration for all criteria, with negative covariances imposed by the unit-sum constraint.
+- Reported shares have Monte Carlo sampling error. For any rank or pairwise share, the standard error is at most `0.5 / sqrt(draws)`, about 0.5 percentage points at 10,000 independent draws.
+- Python seeds must be nonnegative integers. The browser accepts 32-bit unsigned seeds. Simulations with multiple active criteria require each Dirichlet shape to be at least `1e-300`. Very small concentrations naturally produce weights near the simplex vertices.
 - No learned ranking model, real labels, response predictions, or empirical validation yet.
-- Reports require O(draws × alternatives²) work for rank and pairwise diagnostics; intended for small candidate sets.
+- Pairwise diagnostics require O(draws × alternatives²) work and O(alternatives²) report space. Python also holds the sampled utility cube in memory. The browser streams scenarios and caps draws and matrix dimensions.
 - Planned: correlated uncertainty, public datasets, comparison against established libraries, and a real sponsorship prioritization experiment.
 
 ## Development and provenance

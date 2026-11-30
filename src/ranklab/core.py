@@ -6,17 +6,28 @@ users, so adding an alternative cannot change existing alternatives' scores.
 import numpy as np
 
 
+def _real_array(value):
+    array = np.asarray(value)
+    if np.iscomplexobj(array):
+        raise ValueError("numeric inputs must be real")
+    return np.asarray(array, dtype=float)
+
+
 def _inputs(values, weights):
-    x = np.asarray(values, dtype=float)
-    w = np.asarray(weights, dtype=float)
+    x = _real_array(values)
+    w = _real_array(weights)
     if x.ndim != 2 or min(x.shape) < 1:
         raise ValueError("values must be a nonempty alternatives-by-criteria matrix")
     if not np.isfinite(x).all() or np.any((x < 0) | (x > 1)):
         raise ValueError("utilities must be finite and in [0, 1]")
     if w.shape != (x.shape[1],) or not np.isfinite(w).all() or np.any(w < 0) or not np.any(w > 0):
         raise ValueError("weights must be finite, nonnegative, and have positive sum")
+    active = w > 0
     w = w / w.max()
-    return x, w / w.sum()
+    w /= w.sum()
+    if np.any(active & (w == 0)):
+        raise ValueError("positive weights must remain representable after normalization")
+    return x, w
 
 
 def _scores(x, w, method):
@@ -25,8 +36,9 @@ def _scores(x, w, method):
     if method == "anchored_topsis":
         # Fixed ideal and nadir in normalized utility space; sqrt weights
         # make squared distances linear in criterion importance.
-        d_good = np.sqrt(np.sum(w * (1 - x) ** 2, axis=-1))
-        d_bad = np.sqrt(np.sum(w * x ** 2, axis=-1))
+        root = np.sqrt(w)
+        d_good = np.hypot.reduce(root * (1 - x), axis=-1)
+        d_bad = np.hypot.reduce(root * x, axis=-1)
         return d_bad / (d_good + d_bad)
     raise ValueError("method must be weighted_sum or anchored_topsis")
 
@@ -42,13 +54,21 @@ def sample_scenarios(values, weights, *, draws=5000, concentration=30.0,
 
     Higher concentration means less weight uncertainty; zero-weight criteria
     remain excluded. Independent noise is a modeling assumption, not a fit.
+    The seed must be a nonnegative integer.
     """
     x, w = _inputs(values, weights)
+    return _sample_scenarios(x, w, draws, concentration, noise, seed)
+
+
+def _sample_scenarios(x, w, draws, concentration, noise, seed):
     if isinstance(draws, bool) or not isinstance(draws, (int, np.integer)) or draws < 1:
         raise ValueError("draws must be a positive integer")
-    if not np.isfinite(concentration) or concentration <= 0:
-        raise ValueError("concentration must be finite and positive")
-    sigma = np.asarray(noise, dtype=float)
+    concentration = _real_array(concentration)
+    if concentration.ndim != 0 or not np.isfinite(concentration) or concentration <= 0:
+        raise ValueError("concentration must be a finite positive scalar")
+    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)) or seed < 0:
+        raise ValueError("seed must be a nonnegative integer")
+    sigma = _real_array(noise)
     if sigma.ndim > 1 or (sigma.ndim == 1 and sigma.shape != w.shape) or not np.isfinite(sigma).all() or np.any(sigma < 0):
         raise ValueError("noise must be a nonnegative scalar or per-criterion vector")
     rng = np.random.default_rng(seed)
@@ -58,10 +78,26 @@ def sample_scenarios(values, weights, *, draws=5000, concentration=30.0,
         ws[:, active] = 1.0
     else:
         alpha = concentration * w[active]
-        if not np.isfinite(alpha).all() or np.any(alpha <= 0):
-            raise ValueError("Dirichlet parameters must be finite and positive")
-        ws[:, active] = rng.dirichlet(alpha, size=draws)
-    xs = np.clip(x + rng.normal(size=(draws, *x.shape)) * sigma, 0, 1)
+        if np.any(alpha < 1e-300):
+            raise ValueError("Dirichlet parameters must be at least 1e-300")
+        if alpha.max() < 1 or concentration > 1e300:
+            # Derive Gamma(a) from Gamma(a + 1) * U**(1/a) for a < 1.
+            # Normalize in log space so at least one relative draw equals one.
+            small = alpha < 1
+            logs = np.log(rng.standard_gamma(alpha + small, size=(draws, alpha.size)))
+            logs[:, small] -= rng.standard_exponential((draws, small.sum())) / alpha[small]
+            logs -= logs.max(axis=1, keepdims=True)
+            with np.errstate(under="ignore"):
+                np.exp(logs, out=logs)
+            ws[:, active] = logs / logs.sum(axis=1, keepdims=True)
+        else:
+            ws[:, active] = rng.dirichlet(alpha, size=draws)
+    xs = rng.normal(size=(draws, *x.shape))
+    # Finite but very large SD can overflow before clipping to the utility bounds.
+    with np.errstate(over="ignore"):
+        xs *= sigma
+        xs += x
+    np.clip(xs, 0, 1, out=xs)
     return xs, ws
 
 
@@ -86,11 +122,17 @@ def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
     x, w = _inputs(values, weights)
     if names is None:
         names = [f"alternative_{i + 1}" for i in range(len(x))]
-    names = list(names)
-    if len(names) != len(x) or any(not isinstance(n, str) or not n for n in names) or len(set(names)) != len(names):
-        raise ValueError("names must be unique, nonempty strings, one per alternative")
+    name_error = "names must be unique, nonempty strings, one per alternative"
+    if isinstance(names, (str, bytes)):
+        raise ValueError(name_error)
+    try:
+        names = list(names)
+    except TypeError as exc:
+        raise ValueError(name_error) from exc
+    if len(names) != len(x) or any(not isinstance(n, str) or not n.strip() for n in names) or len(set(names)) != len(names):
+        raise ValueError(name_error)
     nominal = _scores(x, w, method)
-    xs, ws = sample_scenarios(x, w, draws=draws, concentration=concentration, noise=noise, seed=seed)
+    xs, ws = _sample_scenarios(x, w, draws, concentration, noise, seed)
     sampled = _scores(xs, ws[:, None, :], method)
     mass = np.zeros((len(x), len(x)))
     pairwise = np.zeros((len(x), len(x)))
@@ -102,8 +144,8 @@ def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
     pairwise /= draws
     nominal_winners = np.flatnonzero(np.abs(nominal - nominal.max()) <= 1e-12)
     top = mass[:, 0]
+    positions = np.arange(1, len(x) + 1)
     nominal_mass = float(top[nominal_winners].sum())
-    # Conservative ambiguity signal: no stable unique winner if nominal tie.
     return {
         "method": method, "draws": int(draws), "seed": int(seed),
         "concentration": float(concentration), "noise": np.asarray(noise).tolist(),
@@ -113,7 +155,7 @@ def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
         "alternatives": [
             {"name": name, "nominal_score": float(nominal[i]),
              "top_rank_share": float(top[i]),
-             "expected_rank": float(mass[i] @ np.arange(1, len(x) + 1)),
+             "expected_rank": float(mass[i] @ positions),
              "rank_shares": mass[i].tolist(),
              "mean_sampled_score": float(sampled[:, i].mean())}
             for i, name in enumerate(names)

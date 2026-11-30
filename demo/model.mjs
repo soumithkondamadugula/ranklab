@@ -2,13 +2,20 @@ const tolerance = 1e-12;
 export const methods = ['Weighted Sum', 'Anchored TOPSIS'];
 
 export function normalize(weights) {
+  if (!Array.isArray(weights) || !weights.length) {
+    throw new Error('Expected a nonempty criterion weight array.');
+  }
   const max = Math.max(...weights);
   if (!weights.every(w => Number.isFinite(w) && w >= 0) || !(max > 0)) {
     throw new Error('Enter nonnegative weights with at least one positive weight.');
   }
   const scaled = weights.map(w => w / max);
   const sum = scaled.reduce((total, w) => total + w, 0);
-  return scaled.map(w => w / sum);
+  const normalized = scaled.map(w => w / sum);
+  if (normalized.some((w, i) => w === 0 && weights[i] > 0)) {
+    throw new Error('Positive weights must remain representable after normalization.');
+  }
+  return normalized;
 }
 
 // Mulberry32 with an open-interval output for Box–Muller and gamma sampling.
@@ -54,17 +61,44 @@ function sampler(seed) {
   return {normal, logGamma};
 }
 
-export function* sampleScenarios({values, weights, draws, concentration, noise, seed}) {
-  const active = normalize(weights).map((weight, index) => ({weight, index})).filter(c => c.weight > 0);
+function validate(config) {
+  const {values, weights, draws, concentration, noise, seed} = config;
+  const normalized = normalize(weights);
+  if (!Array.isArray(values) || !values.length || !Array.from(values).every(row =>
+    Array.isArray(row) && row.length === weights.length &&
+    Array.from(row).every(value => Number.isFinite(value) && value >= 0 && value <= 1))) {
+    throw new Error('Utilities must form a nonempty matrix with values between 0 and 1.');
+  }
+  if (!Number.isSafeInteger(draws) || draws < 1) {
+    throw new Error('Draws must be a positive integer.');
+  }
+  if (!Number.isFinite(concentration) || concentration <= 0) {
+    throw new Error('Concentration must be a finite positive scalar.');
+  }
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xFFFFFFFF) {
+    throw new Error('Seed must be an integer from 0 to 4,294,967,295.');
+  }
+  const sigma = Array.isArray(noise) ? Array.from(noise) : weights.map(() => noise);
+  if (sigma.length !== weights.length || !sigma.every(value => Number.isFinite(value) && value >= 0)) {
+    throw new Error('Noise must be a nonnegative scalar or per-criterion vector.');
+  }
+  return {normalized, sigma};
+}
+
+export function sampleScenarios(config) {
+  return drawScenarios(config, validate(config));
+}
+
+function* drawScenarios({values, draws, concentration, seed}, {normalized, sigma}) {
+  const active = normalized.map((weight, index) => ({weight, index})).filter(c => c.weight > 0);
   const shapes = active.map(c => concentration * c.weight);
   if (active.length > 1 && shapes.some(shape => !Number.isFinite(shape) || shape < 1e-300)) {
     throw new Error('Positive weights are too far apart. Increase the smallest weight or set it to zero.');
   }
   const weightRandom = sampler(seed);
   const utilityRandom = sampler(seed ^ 0x9E3779B9);
-  const sigma = Array.isArray(noise) ? noise : weights.map(() => noise);
   for (let draw = 0; draw < draws; draw++) {
-    const sampled = weights.map(() => 0);
+    const sampled = normalized.map(() => 0);
     if (active.length === 1) {
       sampled[active[0].index] = 1;
     } else {
@@ -82,6 +116,7 @@ export function* sampleScenarios({values, weights, draws, concentration, noise, 
 }
 
 function scoreBoth(values, weights) {
+  const roots = weights.map(Math.sqrt);
   const sums = [];
   const topsis = [];
   for (const row of values) {
@@ -91,11 +126,12 @@ function scoreBoth(values, weights) {
     row.forEach((value, j) => {
       const weight = weights[j];
       sum += weight * value;
-      bad += weight * value ** 2;
-      good += weight * (1 - value) ** 2;
+      const root = roots[j];
+      bad = Math.hypot(bad, root * value);
+      good = Math.hypot(good, root * (1 - value));
     });
     sums.push(sum);
-    topsis.push(Math.sqrt(bad) / (Math.sqrt(good) + Math.sqrt(bad)));
+    topsis.push(bad / (good + bad));
   }
   return [sums, topsis];
 }
@@ -149,11 +185,20 @@ function accumulator(nominal) {
   };
 }
 
-export function evaluate(config, scenarios = sampleScenarios(config)) {
-  const weights = normalize(config.weights);
-  const reports = scoreBoth(config.values, weights).map(accumulator);
-  for (const [utilities, sampledWeights] of scenarios) {
+export function evaluate(config, scenarios) {
+  const sampling = validate(config);
+  const {values, names, draws} = config;
+  if (!Array.isArray(names) || names.length !== values.length ||
+      !Array.from(names).every(name => typeof name === 'string' && name.trim()) ||
+      new Set(names).size !== names.length) {
+    throw new Error('Names must be unique, nonempty strings, one per alternative.');
+  }
+  const reports = scoreBoth(values, sampling.normalized).map(accumulator);
+  let count = 0;
+  for (const [utilities, sampledWeights] of scenarios ?? drawScenarios(config, sampling)) {
+    if (++count > draws) throw new Error('Scenario count must match the requested draws.');
     scoreBoth(utilities, sampledWeights).forEach((scores, method) => reports[method].add(scores));
   }
-  return reports.map(report => report.report(config.names, config.draws));
+  if (count !== draws) throw new Error('Scenario count must match the requested draws.');
+  return reports.map(report => report.report(names, draws));
 }

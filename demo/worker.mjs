@@ -1,9 +1,9 @@
 import {evaluate} from './model.mjs';
 
-self.onmessage = ({data: {config, revision}}) => {
+self.onmessage = ({data: config}) => {
   try {
-    self.postMessage({revision, reports: evaluate(config)});
+    self.postMessage({reports: evaluate(config)});
   } catch (error) {
-    self.postMessage({revision, error: error.message});
+    self.postMessage({error: error.message});
   }
 };

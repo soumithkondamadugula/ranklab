@@ -95,3 +95,33 @@ def test_browser_sampler_matches_dirichlet_and_noise_moments():
     np.testing.assert_allclose(ws.mean(axis=0), [2 / 3, 0, 1 / 3], atol=.005, rtol=0)
     np.testing.assert_allclose(ws.var(axis=0), [2 / 9 / 31, 0, 2 / 9 / 31], atol=.0004, rtol=0)
     np.testing.assert_allclose(xs.std(axis=0)[0], [.05, .07, 0], atol=.002, rtol=0)
+
+
+def test_browser_topsis_preserves_tiny_positive_utility():
+    case = config([[1e-200]], [1], draws=1, noise=0)
+    actual = browser(case)[1]["alternatives"][0]["nominal_score"]
+    assert actual == pytest.approx(1e-200, abs=0)
+
+
+@pytest.mark.parametrize("overrides,match", [
+    ({"values": [[0.4, 0.2]]}, "nonempty matrix"),
+    ({"values": [[1.1]]}, "between 0 and 1"),
+    ({"draws": 0}, "positive integer"),
+    ({"concentration": [30]}, "positive scalar"),
+    ({"seed": 4294967296}, "Seed must"),
+    ({"noise": [0, 0]}, "per-criterion vector"),
+    ({"names": []}, "Names must be unique"),
+    ({"weights": [1e308, 1e-308]}, "representable"),
+])
+def test_browser_rejects_invalid_config(overrides, match):
+    case = config([[0.4]], [1], draws=1)
+    with pytest.raises(AssertionError, match=match):
+        browser(dict(case, **overrides))
+
+
+@pytest.mark.parametrize("scenarios", [[], [[[[0.4]], [1]], [[[0.4]], [1]]]])
+def test_browser_rejects_incorrect_external_draw_count(scenarios):
+    case = config([[0.4]], [1], draws=1)
+    with pytest.raises(AssertionError, match="Scenario count"):
+        browser(case, scenarios=scenarios)
+
