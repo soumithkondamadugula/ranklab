@@ -62,7 +62,9 @@ function edited() {
 }
 
 function field({value, label, onEdit, number = false, max, weight = false}) {
-  const input = el('input', undefined, {type: number ? 'number' : 'text', 'aria-label': label});
+  const input = number
+    ? el('input', undefined, {type: 'number', 'aria-label': label})
+    : el('textarea', undefined, {rows: 2, maxlength: 60, 'aria-label': label});
   input.value = value;
   if (!number) input.title = value;
   if (number) {
@@ -71,11 +73,16 @@ function field({value, label, onEdit, number = false, max, weight = false}) {
     input.step = 'any';
     input.inputMode = 'decimal';
   } else {
-    input.maxLength = 60;
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') event.preventDefault();
+    });
   }
   if (weight) input.className = 'weight';
   input.addEventListener('input', () => {
-    if (!number) input.title = input.value;
+    if (!number) {
+      input.value = input.value.replace(/\n/g, ' ');
+      input.title = input.value;
+    }
     onEdit(number ? (input.value === '' ? '' : input.valueAsNumber) : input.value);
     edited();
   });
@@ -139,7 +146,7 @@ function renderEditor(focusLabel) {
     });
   });
   scroll.append(table);
-  matrix.replaceChildren(scroll);
+  matrix.replaceChildren(scroll, el('small', 'Scroll across for more columns.', {class: 'scroll-note'}));
   scroll.scrollLeft = previousScroll;
   if (focusLabel) matrix.querySelector('[aria-label="' + focusLabel + '"]')?.focus();
   $('add-option').disabled = model.names.length >= maxAlternatives;
@@ -343,6 +350,7 @@ function renderResults(keepFocus = false) {
   heading.append(el('h3', 'Rank distribution'), toolbar);
   const report = reports[methodIndex];
   const note = el('small', 'Each row shows where an alternative lands across draws. Lower average rank is better.', {class: 'figure-note'});
+  note.append(el('span', ' Scroll across for more columns.', {class: 'scroll-note'}));
   results.replaceChildren(cards, summary, heading, note, ...distribution(report), pairwise(report, keepPairwise));
   if (keepFocus) toolbar.children[methodIndex].focus();
 }

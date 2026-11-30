@@ -16,7 +16,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); }
 a { color: inherit; text-decoration: none; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .45; }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
@@ -55,7 +55,9 @@ table { border-spacing: 0; width: 100%; text-align: left; font-size: .79rem; }
 .editor th:first-child { width: 32%; min-width: 120px; }
 .editor th, .editor td { border-bottom: 1px solid var(--line); padding: 5px 4px; vertical-align: middle; }
 .editor thead th { font-size: .72rem; }
-.editor input, .run-settings input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 6px; background: #fff; }
+.editor input, .editor textarea, .run-settings input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 6px; background: #fff; }
+.editor textarea { resize: none; field-sizing: content; min-height: 30px; max-height: 90px; line-height: 1.2; overflow-wrap: anywhere; }
+.scroll-note { display: none; }
 .editor .weight { background: #f2f6ef; }
 .editor input[type="number"], .run-settings input { font: .78rem var(--mono); appearance: textfield; }
 .editor input::-webkit-inner-spin-button { appearance: none; }
@@ -117,6 +119,7 @@ footer span { color: var(--muted); }
 @media (max-width: 480px) {
   .frame { width: calc(100% - 28px); }
   .hero { padding: 32px 0 25px; }
+  .scroll-note { display: inline; color: var(--muted); }
   nav { gap: 11px; font-size: .75rem; }
   .scenario-options button { font-size: .72rem; padding: 7px; }
   .method-grid { grid-template-columns: 1fr; gap: 16px; }

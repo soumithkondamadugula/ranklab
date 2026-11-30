@@ -6,6 +6,17 @@ RankLab is an experimental Python toolkit for decision ranking under uncertain p
 
 ## Interactive web demo
 
+[Open the live RankLab demo](https://ranklab-chi.vercel.app/)
+
+![RankLab desktop workspace showing the sponsorship model and rank heatmaps](docs/ranklab-desktop.webp)
+
+<details>
+<summary>Mobile results screenshot</summary>
+
+![RankLab mobile view showing the Anchored TOPSIS rank distribution and pairwise matrix](docs/ranklab-mobile.webp)
+
+</details>
+
 The demo compares Weighted Sum and Anchored TOPSIS on the same seeded draws. It runs entirely in a browser worker and needs no API keys, account, or runtime dependencies.
 
 1. Choose **Sponsorship selection**, **Startup evaluation**, or **Business prioritization**.
