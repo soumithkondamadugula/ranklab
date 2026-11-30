@@ -6,6 +6,9 @@ users, so adding an alternative cannot change existing alternatives' scores.
 import numpy as np
 
 
+_UTILITY_BATCH_BYTES = 4 * 1024 * 1024
+
+
 def _real_array(value):
     array = np.asarray(value)
     if np.iscomplexobj(array):
@@ -57,10 +60,11 @@ def sample_scenarios(values, weights, *, draws=5000, concentration=30.0,
     The seed must be a nonnegative integer.
     """
     x, w = _inputs(values, weights)
-    return _sample_scenarios(x, w, draws, concentration, noise, seed)
+    rng, ws, sigma = _sample_weights(w, draws, concentration, noise, seed)
+    return _sample_utilities(x, sigma, rng, draws), ws
 
 
-def _sample_scenarios(x, w, draws, concentration, noise, seed):
+def _sample_weights(w, draws, concentration, noise, seed):
     if isinstance(draws, bool) or not isinstance(draws, (int, np.integer)) or draws < 1:
         raise ValueError("draws must be a positive integer")
     concentration = _real_array(concentration)
@@ -92,13 +96,17 @@ def _sample_scenarios(x, w, draws, concentration, noise, seed):
             ws[:, active] = logs / logs.sum(axis=1, keepdims=True)
         else:
             ws[:, active] = rng.dirichlet(alpha, size=draws)
+    return rng, ws, sigma
+
+
+def _sample_utilities(x, sigma, rng, draws):
     xs = rng.normal(size=(draws, *x.shape))
     # Finite but very large SD can overflow before clipping to the utility bounds.
     with np.errstate(over="ignore"):
         xs *= sigma
         xs += x
     np.clip(xs, 0, 1, out=xs)
-    return xs, ws
+    return xs
 
 
 def _rank_mass(scores, atol=1e-12):
@@ -106,6 +114,9 @@ def _rank_mass(scores, atol=1e-12):
     n = len(scores)
     mass = np.zeros((n, n))
     order = np.argsort(-scores, kind="stable")
+    if np.all(-np.diff(scores[order]) > atol):
+        mass[order, np.arange(n)] = 1
+        return mass
     i = 0
     while i < n:
         j = i + 1
@@ -132,14 +143,21 @@ def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
     if len(names) != len(x) or any(not isinstance(n, str) or not n.strip() for n in names) or len(set(names)) != len(names):
         raise ValueError(name_error)
     nominal = _scores(x, w, method)
-    xs, ws = _sample_scenarios(x, w, draws, concentration, noise, seed)
-    sampled = _scores(xs, ws[:, None, :], method)
+    rng, ws, sigma = _sample_weights(w, draws, concentration, noise, seed)
     mass = np.zeros((len(x), len(x)))
     pairwise = np.zeros((len(x), len(x)))
-    for s in sampled:
-        mass += _rank_mass(s)
-        diff = s[:, None] - s[None, :]
-        pairwise += (diff > 1e-12) + 0.5 * (np.abs(diff) <= 1e-12)
+    score_sums = np.zeros(len(x))
+    # Draw all weights first to preserve the established seeded NumPy stream.
+    batch = max(1, _UTILITY_BATCH_BYTES // x.nbytes)
+    for start in range(0, draws, batch):
+        stop = min(start + batch, draws)
+        xs = _sample_utilities(x, sigma, rng, stop - start)
+        scores = _scores(xs, ws[start:stop, None, :], method)
+        score_sums += scores.sum(axis=0)
+        for s in scores:
+            mass += _rank_mass(s)
+            diff = s[:, None] - s[None, :]
+            pairwise += (diff > 1e-12) + 0.5 * (np.abs(diff) <= 1e-12)
     mass /= draws
     pairwise /= draws
     nominal_winners = np.flatnonzero(np.abs(nominal - nominal.max()) <= 1e-12)
@@ -157,7 +175,7 @@ def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
              "top_rank_share": float(top[i]),
              "expected_rank": float(mass[i] @ positions),
              "rank_shares": mass[i].tolist(),
-             "mean_sampled_score": float(sampled[:, i].mean())}
+             "mean_sampled_score": float(score_sums[i] / draws)}
             for i, name in enumerate(names)
         ],
         "pairwise_win_share": pairwise.tolist(),

@@ -159,3 +159,30 @@ def test_python_reproduces_published_experiment(expected):
         assert observed["name"] == reference["name"]
         for key in set(reference) - {"name"}:
             np.testing.assert_allclose(observed[key], reference[key], atol=1e-12, rtol=0)
+
+
+@pytest.mark.parametrize("method", ["weighted_sum", "anchored_topsis"])
+@pytest.mark.parametrize("concentration", [30, 1e-10])
+def test_batch_boundaries_preserve_seeded_results(monkeypatch, method, concentration):
+    from ranklab import core
+
+    values = [[0.4, 0.8, 0], [0.5, 0.6, 1], [0.4, 0.8, 0]]
+    settings = dict(method=method, draws=401, seed=217, concentration=concentration,
+                    noise=[0.02, 0.04, 0])
+    weights = [0.6, 0.4, 0]
+    reference = evaluate(values, weights, **settings)
+    seen = []
+    utilities = core._sample_utilities
+
+    def record_batch(x, sigma, rng, draws):
+        seen.append(draws)
+        return utilities(x, sigma, rng, draws)
+
+    monkeypatch.setattr(core, "_UTILITY_BATCH_BYTES", 17 * np.asarray(values).nbytes)
+    monkeypatch.setattr(core, "_sample_utilities", record_batch)
+    actual = evaluate(values, weights, **settings)
+    assert sum(seen) == settings["draws"] and max(seen) == 17 and seen[-1] == 10
+    for left, right in zip(reference["alternatives"], actual["alternatives"]):
+        np.testing.assert_allclose(left.pop("mean_sampled_score"),
+                                   right.pop("mean_sampled_score"), rtol=0, atol=1e-14)
+    assert actual == reference
