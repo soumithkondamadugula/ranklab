@@ -1,0 +1,620 @@
+[
+  {
+    "method": "weighted_sum",
+    "draws": 10000,
+    "seed": 42,
+    "concentration": 300,
+    "noise": 0.01,
+    "names": [
+      "A: education company",
+      "B: local technology firm",
+      "C: community foundation",
+      "D: regional retailer"
+    ],
+    "normalized_weights": [
+      0.5,
+      0.25,
+      0.25
+    ],
+    "nominal_winners": [
+      "A: education company"
+    ],
+    "nominal_winner_mass": 0.9348,
+    "alternatives": [
+      {
+        "name": "A: education company",
+        "nominal_score": 0.7749999999999999,
+        "top_rank_share": 0.9348,
+        "expected_rank": 1.0819,
+        "rank_shares": [
+          0.9348,
+          0.0485,
+          0.0167,
+          0
+        ],
+        "mean_sampled_score": 0.7749192164386626
+      },
+      {
+        "name": "B: local technology firm",
+        "nominal_score": 0.7474999999999999,
+        "top_rank_share": 0.0565,
+        "expected_rank": 2.2443999999999997,
+        "rank_shares": [
+          0.0565,
+          0.6426,
+          0.3009,
+          0
+        ],
+        "mean_sampled_score": 0.7476955209187248
+      },
+      {
+        "name": "C: community foundation",
+        "nominal_score": 0.7425,
+        "top_rank_share": 0.0087,
+        "expected_rank": 2.6737,
+        "rank_shares": [
+          0.0087,
+          0.3089,
+          0.6824,
+          0
+        ],
+        "mean_sampled_score": 0.7424624861141771
+      },
+      {
+        "name": "D: regional retailer",
+        "nominal_score": 0.625,
+        "top_rank_share": 0,
+        "expected_rank": 4,
+        "rank_shares": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "mean_sampled_score": 0.6248665333168748
+      }
+    ],
+    "pairwise_win_share": [
+      [
+        0.5,
+        0.9398,
+        0.9783,
+        1
+      ],
+      [
+        0.0602,
+        0.5,
+        0.6954,
+        1
+      ],
+      [
+        0.0217,
+        0.3046,
+        0.5,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0.5
+      ]
+    ],
+    "interpretation": "Shares are conditional on simulated assumptions, not real-world correctness probabilities. Ties split rank and pairwise mass."
+  },
+  {
+    "method": "weighted_sum",
+    "draws": 10000,
+    "seed": 42,
+    "concentration": 30,
+    "noise": 0.05,
+    "names": [
+      "A: education company",
+      "B: local technology firm",
+      "C: community foundation",
+      "D: regional retailer"
+    ],
+    "normalized_weights": [
+      0.5,
+      0.25,
+      0.25
+    ],
+    "nominal_winners": [
+      "A: education company"
+    ],
+    "nominal_winner_mass": 0.5646,
+    "alternatives": [
+      {
+        "name": "A: education company",
+        "nominal_score": 0.7749999999999999,
+        "top_rank_share": 0.5646,
+        "expected_rank": 1.6932,
+        "rank_shares": [
+          0.5646,
+          0.2197,
+          0.1736,
+          0.0421
+        ],
+        "mean_sampled_score": 0.7731642138709721
+      },
+      {
+        "name": "B: local technology firm",
+        "nominal_score": 0.7474999999999999,
+        "top_rank_share": 0.2426,
+        "expected_rank": 2.153,
+        "rank_shares": [
+          0.2426,
+          0.3747,
+          0.3698,
+          0.0129
+        ],
+        "mean_sampled_score": 0.7468148104258208
+      },
+      {
+        "name": "C: community foundation",
+        "nominal_score": 0.7425,
+        "top_rank_share": 0.1779,
+        "expected_rank": 2.3306,
+        "rank_shares": [
+          0.1779,
+          0.3749,
+          0.3859,
+          0.0613
+        ],
+        "mean_sampled_score": 0.7419034710606358
+      },
+      {
+        "name": "D: regional retailer",
+        "nominal_score": 0.625,
+        "top_rank_share": 0.0149,
+        "expected_rank": 3.8232,
+        "rank_shares": [
+          0.0149,
+          0.0307,
+          0.0707,
+          0.8837
+        ],
+        "mean_sampled_score": 0.6255677074548245
+      }
+    ],
+    "pairwise_win_share": [
+      [
+        0.5,
+        0.6653,
+        0.7017,
+        0.9398
+      ],
+      [
+        0.3347,
+        0.5,
+        0.5483,
+        0.964
+      ],
+      [
+        0.2983,
+        0.4517,
+        0.5,
+        0.9194
+      ],
+      [
+        0.0602,
+        0.036,
+        0.0806,
+        0.5
+      ]
+    ],
+    "interpretation": "Shares are conditional on simulated assumptions, not real-world correctness probabilities. Ties split rank and pairwise mass."
+  },
+  {
+    "method": "weighted_sum",
+    "draws": 10000,
+    "seed": 42,
+    "concentration": 5,
+    "noise": 0.12,
+    "names": [
+      "A: education company",
+      "B: local technology firm",
+      "C: community foundation",
+      "D: regional retailer"
+    ],
+    "normalized_weights": [
+      0.5,
+      0.25,
+      0.25
+    ],
+    "nominal_winners": [
+      "A: education company"
+    ],
+    "nominal_winner_mass": 0.3981,
+    "alternatives": [
+      {
+        "name": "A: education company",
+        "nominal_score": 0.7749999999999999,
+        "top_rank_share": 0.3981,
+        "expected_rank": 2.1462,
+        "rank_shares": [
+          0.3981,
+          0.2298,
+          0.1999,
+          0.1722
+        ],
+        "mean_sampled_score": 0.7589569056744212
+      },
+      {
+        "name": "B: local technology firm",
+        "nominal_score": 0.7474999999999999,
+        "top_rank_share": 0.2568,
+        "expected_rank": 2.2329,
+        "rank_shares": [
+          0.2568,
+          0.3279,
+          0.3409,
+          0.0744
+        ],
+        "mean_sampled_score": 0.747546594153435
+      },
+      {
+        "name": "C: community foundation",
+        "nominal_score": 0.7425,
+        "top_rank_share": 0.2323,
+        "expected_rank": 2.3663,
+        "rank_shares": [
+          0.2323,
+          0.3206,
+          0.2956,
+          0.1515
+        ],
+        "mean_sampled_score": 0.7404175690919476
+      },
+      {
+        "name": "D: regional retailer",
+        "nominal_score": 0.625,
+        "top_rank_share": 0.1128,
+        "expected_rank": 3.2546,
+        "rank_shares": [
+          0.1128,
+          0.1217,
+          0.1636,
+          0.6019
+        ],
+        "mean_sampled_score": 0.6183573823791149
+      }
+    ],
+    "pairwise_win_share": [
+      [
+        0.5,
+        0.5471,
+        0.5672,
+        0.7395
+      ],
+      [
+        0.4529,
+        0.5,
+        0.5294,
+        0.7848
+      ],
+      [
+        0.4328,
+        0.4706,
+        0.5,
+        0.7303
+      ],
+      [
+        0.2605,
+        0.2152,
+        0.2697,
+        0.5
+      ]
+    ],
+    "interpretation": "Shares are conditional on simulated assumptions, not real-world correctness probabilities. Ties split rank and pairwise mass."
+  },
+  {
+    "method": "anchored_topsis",
+    "draws": 10000,
+    "seed": 42,
+    "concentration": 300,
+    "noise": 0.01,
+    "names": [
+      "A: education company",
+      "B: local technology firm",
+      "C: community foundation",
+      "D: regional retailer"
+    ],
+    "normalized_weights": [
+      0.5,
+      0.25,
+      0.25
+    ],
+    "nominal_winners": [
+      "B: local technology firm"
+    ],
+    "nominal_winner_mass": 0.9389,
+    "alternatives": [
+      {
+        "name": "A: education company",
+        "nominal_score": 0.7172072277517275,
+        "top_rank_share": 0.0499,
+        "expected_rank": 2.5744,
+        "rank_shares": [
+          0.0499,
+          0.3258,
+          0.6243,
+          0
+        ],
+        "mean_sampled_score": 0.7172534792248749
+      },
+      {
+        "name": "B: local technology firm",
+        "nominal_score": 0.7426845903363758,
+        "top_rank_share": 0.9389,
+        "expected_rank": 1.0647,
+        "rank_shares": [
+          0.9389,
+          0.0575,
+          0.0036,
+          0
+        ],
+        "mean_sampled_score": 0.7428045925565546
+      },
+      {
+        "name": "C: community foundation",
+        "nominal_score": 0.7219449202512088,
+        "top_rank_share": 0.0112,
+        "expected_rank": 2.3609,
+        "rank_shares": [
+          0.0112,
+          0.6167,
+          0.3721,
+          0
+        ],
+        "mean_sampled_score": 0.7219557330057742
+      },
+      {
+        "name": "D: regional retailer",
+        "nominal_score": 0.5948720536890781,
+        "top_rank_share": 0,
+        "expected_rank": 4,
+        "rank_shares": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "mean_sampled_score": 0.5947882772030054
+      }
+    ],
+    "pairwise_win_share": [
+      [
+        0.5,
+        0.0509,
+        0.3747,
+        1
+      ],
+      [
+        0.9491,
+        0.5,
+        0.9862,
+        1
+      ],
+      [
+        0.6253,
+        0.0138,
+        0.5,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0.5
+      ]
+    ],
+    "interpretation": "Shares are conditional on simulated assumptions, not real-world correctness probabilities. Ties split rank and pairwise mass."
+  },
+  {
+    "method": "anchored_topsis",
+    "draws": 10000,
+    "seed": 42,
+    "concentration": 30,
+    "noise": 0.05,
+    "names": [
+      "A: education company",
+      "B: local technology firm",
+      "C: community foundation",
+      "D: regional retailer"
+    ],
+    "normalized_weights": [
+      0.5,
+      0.25,
+      0.25
+    ],
+    "nominal_winners": [
+      "B: local technology firm"
+    ],
+    "nominal_winner_mass": 0.513,
+    "alternatives": [
+      {
+        "name": "A: education company",
+        "nominal_score": 0.7172072277517275,
+        "top_rank_share": 0.2685,
+        "expected_rank": 2.241,
+        "rank_shares": [
+          0.2685,
+          0.2672,
+          0.4191,
+          0.0452
+        ],
+        "mean_sampled_score": 0.717195158001566
+      },
+      {
+        "name": "B: local technology firm",
+        "nominal_score": 0.7426845903363758,
+        "top_rank_share": 0.513,
+        "expected_rank": 1.6629999999999998,
+        "rank_shares": [
+          0.513,
+          0.3122,
+          0.1736,
+          0.0012
+        ],
+        "mean_sampled_score": 0.7402153668914514
+      },
+      {
+        "name": "C: community foundation",
+        "nominal_score": 0.7219449202512088,
+        "top_rank_share": 0.217,
+        "expected_rank": 2.1829,
+        "rank_shares": [
+          0.217,
+          0.4075,
+          0.3511,
+          0.0244
+        ],
+        "mean_sampled_score": 0.7203629314692412
+      },
+      {
+        "name": "D: regional retailer",
+        "nominal_score": 0.5948720536890781,
+        "top_rank_share": 0.0015,
+        "expected_rank": 3.9131,
+        "rank_shares": [
+          0.0015,
+          0.0131,
+          0.0562,
+          0.9292
+        ],
+        "mean_sampled_score": 0.5954793097958867
+      }
+    ],
+    "pairwise_win_share": [
+      [
+        0.5,
+        0.3406,
+        0.4703,
+        0.9481
+      ],
+      [
+        0.6594,
+        0.5,
+        0.682,
+        0.9956
+      ],
+      [
+        0.5297,
+        0.318,
+        0.5,
+        0.9694
+      ],
+      [
+        0.0519,
+        0.0044,
+        0.0306,
+        0.5
+      ]
+    ],
+    "interpretation": "Shares are conditional on simulated assumptions, not real-world correctness probabilities. Ties split rank and pairwise mass."
+  },
+  {
+    "method": "anchored_topsis",
+    "draws": 10000,
+    "seed": 42,
+    "concentration": 5,
+    "noise": 0.12,
+    "names": [
+      "A: education company",
+      "B: local technology firm",
+      "C: community foundation",
+      "D: regional retailer"
+    ],
+    "normalized_weights": [
+      0.5,
+      0.25,
+      0.25
+    ],
+    "nominal_winners": [
+      "B: local technology firm"
+    ],
+    "nominal_winner_mass": 0.3592,
+    "alternatives": [
+      {
+        "name": "A: education company",
+        "nominal_score": 0.7172072277517275,
+        "top_rank_share": 0.3145,
+        "expected_rank": 2.3048,
+        "rank_shares": [
+          0.3145,
+          0.2469,
+          0.2579,
+          0.1807
+        ],
+        "mean_sampled_score": 0.7131746996140902
+      },
+      {
+        "name": "B: local technology firm",
+        "nominal_score": 0.7426845903363758,
+        "top_rank_share": 0.3592,
+        "expected_rank": 2.0148,
+        "rank_shares": [
+          0.3592,
+          0.3205,
+          0.2666,
+          0.0537
+        ],
+        "mean_sampled_score": 0.7342920005007141
+      },
+      {
+        "name": "C: community foundation",
+        "nominal_score": 0.7219449202512088,
+        "top_rank_share": 0.2548,
+        "expected_rank": 2.2902,
+        "rank_shares": [
+          0.2548,
+          0.3286,
+          0.2882,
+          0.1284
+        ],
+        "mean_sampled_score": 0.715959360763678
+      },
+      {
+        "name": "D: regional retailer",
+        "nominal_score": 0.5948720536890781,
+        "top_rank_share": 0.0715,
+        "expected_rank": 3.3902,
+        "rank_shares": [
+          0.0715,
+          0.104,
+          0.1873,
+          0.6372
+        ],
+        "mean_sampled_score": 0.5928909003568132
+      }
+    ],
+    "pairwise_win_share": [
+      [
+        0.5,
+        0.4408,
+        0.4998,
+        0.7546
+      ],
+      [
+        0.5592,
+        0.5,
+        0.5717,
+        0.8543
+      ],
+      [
+        0.5002,
+        0.4283,
+        0.5,
+        0.7813
+      ],
+      [
+        0.2454,
+        0.1457,
+        0.2187,
+        0.5
+      ]
+    ],
+    "interpretation": "Shares are conditional on simulated assumptions, not real-world correctness probabilities. Ties split rank and pairwise mass."
+  }
+]
