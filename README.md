@@ -6,7 +6,7 @@ RankLab is an experimental Python toolkit for decision ranking under uncertain p
 
 ## Interactive web demo
 
-[Open the live RankLab demo](https://ranklab-chi.vercel.app/)
+[Open the live RankLab demo](https://ranklab-demo.vercel.app/)
 
 ![RankLab desktop workspace showing the sponsorship model and rank heatmaps](docs/ranklab-desktop.webp)
 
