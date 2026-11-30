@@ -111,4 +111,4 @@ python validation/benchmark.py --checkout ../ranklab-intervals --pairwise-only -
 PYTHONPATH=../ranklab-baseline/src OPENBLAS_NUM_THREADS=1 python -m cProfile -o /tmp/ranklab-before.prof validation/benchmark.py --one 48 24 1000
 ```
 
-The experiment configuration, per-seed estimates, model sensitivity records, runtime repetitions, and figure source are included here. The simulation code, experimental protocols, tests, and figures were developed with AI assistance. Results come from executed code and synthetic inputs. Independent human review remains pending.
+The experiment configuration, per-seed estimates, model sensitivity records, runtime repetitions, and figure source are included here. See [development provenance](../docs/development.md#provenance). Results come from executed code and synthetic inputs. Independent human review remains pending.

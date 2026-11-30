@@ -55,4 +55,4 @@ For the larger experiments, reference-library comparisons, and performance measu
 
 ## Provenance
 
-AI assisted the implementation, tests, demo, experiments, benchmarks, figures, and documentation. Reported results come from executed code. Independent human review and external replication remain pending. The browser redesign draws on [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop).
+Developed with AI assistance. Reported results come from executed code. Independent human review and external replication remain pending.
