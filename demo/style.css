@@ -36,7 +36,7 @@ nav a:hover { color: var(--green); text-decoration: underline; text-underline-of
 .hero { padding: 32px 0 28px; }
 .eyebrow { color: var(--green); font: 400 .8125rem/1.5 var(--mono); letter-spacing: 0; }
 .hero h1 { font: 400 clamp(2.25rem, 4.1vw, 4rem)/1.08 var(--serif); letter-spacing: -.03em; margin: 8px 0 12px; }
-.hero > p:last-child { max-width: 61ch; color: var(--muted); font-size: 1.02rem; line-height: 1.55; }
+.hero > p:last-child { max-width: 35rem; color: var(--muted); font-size: 1.02rem; line-height: 1.55; }
 .scenarios { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; border-top: 1px solid var(--line); padding: 16px 0; }
 .scenario-options, .input-actions, .view-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .scenario-options button, .view-options button, .outline {
@@ -122,7 +122,7 @@ footer span { color: var(--muted); }
 .editor input:hover, .editor textarea:hover, .run-settings input:hover { border-color: #87958a; }
 .editor input:focus, .editor textarea:focus, .run-settings input:focus { border-color: var(--green); }
 .preset, .outline, .view-options button { transition: background-color 160ms var(--ease), border-color 160ms var(--ease); }
-#prompt { max-width: 50ch; line-height: 1.5; }
+#prompt { max-width: 24rem; line-height: 1.5; }
 .scroll { scrollbar-width: thin; }
 @media (max-width: 1100px) { .panel { padding: 16px; } }
 @media (max-width: 850px) {
