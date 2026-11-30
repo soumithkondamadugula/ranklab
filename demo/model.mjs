@@ -136,36 +136,79 @@ function scoreBoth(values, weights) {
   return [sums, topsis];
 }
 
+function mcSummary(mean, squares, center, draws) {
+  const radius = Math.sqrt(Math.log(40) / (2 * draws));
+  const variance = (squares / draws - (mean - center) ** 2) / (draws - 1);
+  return {
+    standard_error: draws > 1 ? Math.sqrt(Math.max(0, variance)) : null,
+    lower: Math.max(0, Math.min(1, mean - radius)),
+    upper: Math.max(0, Math.min(1, mean + radius)),
+  };
+}
+
+function matrixSummary(means, squares, centers, draws) {
+  const entries = means.map((row, i) => row.map((mean, j) =>
+    mcSummary(mean, squares[i][j], centers[i][j], draws)));
+  return Object.fromEntries(['standard_error', 'lower', 'upper'].map(key => [
+    key, entries.map(row => row.map(entry => entry[key])),
+  ]));
+}
+
 function accumulator(nominal) {
   const n = nominal.length;
   const matrix = () => nominal.map(() => Array(n).fill(0));
   const ranks = matrix();
   const pairs = matrix();
   const totals = Array(n).fill(0);
+  const rankDraw = matrix();
+  const rankSquares = matrix();
+  const pairSquares = matrix();
+  const pairCenters = matrix();
+  const max = Math.max(...nominal);
+  const winnerIndices = nominal.map((_, i) => i).filter(i => max - nominal[i] <= tolerance);
+  let rankCenters;
+  let winnerCenter;
+  let winnerSquares = 0;
   return {
     add(scores) {
+      rankDraw.forEach(row => row.fill(0));
       const order = scores.map((_, i) => i).sort((a, b) => scores[b] - scores[a]);
       for (let start = 0; start < n;) {
         let end = start + 1;
         while (end < n && scores[order[start]] - scores[order[end]] <= tolerance) end++;
         for (let i = start; i < end; i++) {
-          for (let rank = start; rank < end; rank++) ranks[order[i]][rank] += 1 / (end - start);
+          for (let rank = start; rank < end; rank++) rankDraw[order[i]][rank] = 1 / (end - start);
         }
         start = end;
       }
+      const firstDraw = rankCenters === undefined;
+      if (firstDraw) rankCenters = rankDraw.map(row => row.slice());
+      const winner = winnerIndices.reduce((sum, i) => sum + rankDraw[i][0], 0);
+      if (firstDraw) winnerCenter = winner;
+      winnerSquares += (winner - winnerCenter) ** 2;
       scores.forEach((score, i) => {
         totals[i] += score;
+        for (let rank = 0; rank < n; rank++) {
+          ranks[i][rank] += rankDraw[i][rank];
+          rankSquares[i][rank] += (rankDraw[i][rank] - rankCenters[i][rank]) ** 2;
+        }
+        pairCenters[i][i] = 0.5;
         for (let j = 0; j < i; j++) {
           const difference = score - scores[j];
           const win = Math.abs(difference) <= tolerance ? 0.5 : Number(difference > 0);
           pairs[i][j] += win;
           pairs[j][i] += 1 - win;
+          if (firstDraw) {
+            pairCenters[i][j] = win;
+            pairCenters[j][i] = 1 - win;
+          }
+          const squared = (win - pairCenters[i][j]) ** 2;
+          pairSquares[i][j] += squared;
+          pairSquares[j][i] += squared;
         }
       });
     },
     report(names, draws) {
-      const max = Math.max(...nominal);
-      const winnerIndices = nominal.map((_, i) => i).filter(i => max - nominal[i] <= tolerance);
       const alternatives = names.map((name, i) => {
         const rank_shares = ranks[i].map(count => count / draws);
         return {
@@ -175,11 +218,20 @@ function accumulator(nominal) {
           mean_sampled_score: totals[i] / draws,
         };
       });
+      const nominal_winner_mass = winnerIndices.reduce((sum, i) => sum + alternatives[i].top_rank_share, 0);
+      const pairwise_win_share = pairs.map((row, i) => row.map((count, j) => i === j ? 0.5 : count / draws));
       return {
         alternatives,
         nominal_winners: winnerIndices.map(i => names[i]),
-        nominal_winner_mass: winnerIndices.reduce((sum, i) => sum + alternatives[i].top_rank_share, 0),
-        pairwise_win_share: pairs.map((row, i) => row.map((count, j) => i === j ? 0.5 : count / draws)),
+        nominal_winner_mass,
+        pairwise_win_share,
+        mc_uncertainty: {
+          confidence_level: 0.95,
+          interval_method: 'hoeffding',
+          rank_shares: matrixSummary(alternatives.map(row => row.rank_shares), rankSquares, rankCenters, draws),
+          nominal_winner_mass: mcSummary(nominal_winner_mass, winnerSquares, winnerCenter, draws),
+          pairwise_win_share: matrixSummary(pairwise_win_share, pairSquares, pairCenters, draws),
+        },
       };
     },
   };

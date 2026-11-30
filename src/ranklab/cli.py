@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--concentration", type=float, default=30.0)
     parser.add_argument("--noise", type=float, default=0.05)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--no-uncertainty", action="store_true", help="omit Monte Carlo uncertainty fields")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     try:
@@ -21,7 +22,7 @@ def main():
             raise ValueError("input JSON must be an object")
         result = evaluate(data["values"], data["weights"], names=data.get("names"),
                           method=args.method, draws=args.draws, concentration=args.concentration,
-                          noise=args.noise, seed=args.seed)
+                          noise=args.noise, seed=args.seed, uncertainty=not args.no_uncertainty)
         result["criteria"] = data.get("criteria")
         payload = json.dumps(result, indent=2, allow_nan=False) + "\n"
         if args.out:

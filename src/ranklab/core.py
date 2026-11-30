@@ -127,9 +127,29 @@ def _rank_mass(scores, atol=1e-12):
     return mass
 
 
+def _mc_summary(mean, centered_squares, center, draws):
+    mean = np.asarray(mean)
+    if draws == 1:
+        standard_error = np.full(mean.shape, None, dtype=object).tolist()
+    else:
+        # Shift by the first observation so constant fractional mass has zero variance.
+        variance_of_mean = (centered_squares / draws - (mean - center) ** 2) / (draws - 1)
+        standard_error = np.sqrt(np.maximum(0, variance_of_mean)).tolist()
+    radius = np.sqrt(np.log(40) / (2 * draws))
+    return {
+        "standard_error": standard_error,
+        "lower": np.clip(mean - radius, 0, 1).tolist(),
+        "upper": np.clip(mean + radius, 0, 1).tolist(),
+    }
+
+
 def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
-             concentration=30.0, noise=0.05, seed=0):
-    """Return nominal and sampled rank diagnostics (JSON-serializable)."""
+             concentration=30.0, noise=0.05, seed=0, uncertainty=True):
+    """Return nominal and sampled rank diagnostics (JSON-serializable).
+
+    Include Monte Carlo standard errors and pointwise 95% Hoeffding intervals
+    by default. Set uncertainty=False for the original report schema.
+    """
     x, w = _inputs(values, weights)
     if names is None:
         names = [f"alternative_{i + 1}" for i in range(len(x))]
@@ -147,6 +167,12 @@ def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
     mass = np.zeros((len(x), len(x)))
     pairwise = np.zeros((len(x), len(x)))
     score_sums = np.zeros(len(x))
+    nominal_winners = np.flatnonzero(np.abs(nominal - nominal.max()) <= 1e-12)
+    centers = None
+    if uncertainty:
+        rank_squares = np.zeros_like(mass)
+        pair_squares = np.zeros_like(pairwise)
+        winner_squares = 0.0
     # Draw all weights first to preserve the established seeded NumPy stream.
     batch = max(1, _UTILITY_BATCH_BYTES // x.nbytes)
     for start in range(0, draws, batch):
@@ -155,16 +181,24 @@ def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
         scores = _scores(xs, ws[start:stop, None, :], method)
         score_sums += scores.sum(axis=0)
         for s in scores:
-            mass += _rank_mass(s)
+            ranks = _rank_mass(s)
             diff = s[:, None] - s[None, :]
-            pairwise += (diff > 1e-12) + 0.5 * (np.abs(diff) <= 1e-12)
+            pairs = (diff > 1e-12) + 0.5 * (np.abs(diff) <= 1e-12)
+            mass += ranks
+            pairwise += pairs
+            if uncertainty:
+                winner_mass = ranks[nominal_winners, 0].sum()
+                if centers is None:
+                    centers = ranks, pairs, winner_mass
+                rank_squares += (ranks - centers[0]) ** 2
+                pair_squares += (pairs - centers[1]) ** 2
+                winner_squares += (winner_mass - centers[2]) ** 2
     mass /= draws
     pairwise /= draws
-    nominal_winners = np.flatnonzero(np.abs(nominal - nominal.max()) <= 1e-12)
     top = mass[:, 0]
     positions = np.arange(1, len(x) + 1)
     nominal_mass = float(top[nominal_winners].sum())
-    return {
+    report = {
         "method": method, "draws": int(draws), "seed": int(seed),
         "concentration": float(concentration), "noise": np.asarray(noise).tolist(),
         "names": names, "normalized_weights": w.tolist(),
@@ -181,3 +215,12 @@ def evaluate(values, weights, *, names=None, method="weighted_sum", draws=5000,
         "pairwise_win_share": pairwise.tolist(),
         "interpretation": "Shares are conditional on simulated assumptions, not real-world correctness probabilities. Ties split rank and pairwise mass.",
     }
+    if uncertainty:
+        report["mc_uncertainty"] = {
+            "confidence_level": 0.95,
+            "interval_method": "hoeffding",
+            "rank_shares": _mc_summary(mass, rank_squares, centers[0], draws),
+            "nominal_winner_mass": _mc_summary(nominal_mass, winner_squares, centers[2], draws),
+            "pairwise_win_share": _mc_summary(pairwise, pair_squares, centers[1], draws),
+        }
+    return report

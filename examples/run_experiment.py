@@ -10,7 +10,7 @@ for method in ["weighted_sum", "anchored_topsis"]:
     for concentration, noise in [(300, 0.01), (30, 0.05), (5, 0.12)]:
         report = evaluate(case["values"], case["weights"], names=case["names"],
                           method=method, draws=10000, concentration=concentration,
-                          noise=noise, seed=42)
+                          noise=noise, seed=42, uncertainty=False)
         results.append(report)
         print(f"{method:16s} concentration={concentration:3d} noise={noise:.2f}: "
               f"nominal winner mass={report['nominal_winner_mass']:.3f}")

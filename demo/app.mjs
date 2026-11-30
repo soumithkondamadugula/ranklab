@@ -293,16 +293,27 @@ function heatCell(share, description, output, diverging = false) {
   return node;
 }
 
+function intervalText({lower, upper}) {
+  return percent(lower) + '–' + percent(upper);
+}
+
+function cellUncertainty(metric, row, column) {
+  const interval = intervalText({lower: metric.lower[row][column], upper: metric.upper[row][column]});
+  const se = metric.standard_error[row][column];
+  return ' · 95% Monte Carlo interval ' + interval +
+    (se === null ? ' · SE unavailable with one draw' : ' · SE ' + (se * 100).toFixed(2) + ' pp');
+}
+
 function distribution(report) {
   const n = report.alternatives.length;
   const columns = Array.from({length: n}, (_, i) => '#' + (i + 1));
   const {wrapper, body} = plotTable('Alternative', [...columns, 'Avg. rank', 'Baseline'], 'Rank distribution');
   const detail = el('small', 'Select a cell to inspect its rank share.', {id: 'cell-detail', 'aria-live': 'polite'});
-  for (const alternative of report.alternatives) {
+  for (const [i, alternative] of report.alternatives.entries()) {
     const row = body.insertRow();
     row.append(el('th', alternative.name, {scope: 'row'}));
     alternative.rank_shares.forEach((share, rank) => {
-      const description = alternative.name + ' took rank ' + (rank + 1) + ' in ' + percent(share) + ' of simulated rank mass.';
+      const description = alternative.name + ' took rank ' + (rank + 1) + ' in ' + percent(share) + ' of simulated rank mass' + cellUncertainty(report.mc_uncertainty.rank_shares, i, rank);
       row.insertCell().append(heatCell(share, description, detail));
     });
     row.insertCell().append(el('span', alternative.expected_rank.toFixed(2), {class: 'value'}));
@@ -330,7 +341,8 @@ function pairwise(report, open) {
     shares.forEach((share, j) => {
       const cell = row.insertCell();
       if (i === j) cell.textContent = '—';
-      else cell.append(heatCell(share, names[i] + ' vs. ' + names[j] + ' · ' + percent(share) + ' win share', detail, true));
+      else cell.append(heatCell(share, names[i] + ' vs. ' + names[j] + ' · ' + percent(share) + ' win share' +
+        cellUncertainty(report.mc_uncertainty.pairwise_win_share, i, j), detail, true));
     });
   });
   details.append(wrapper, detail);
@@ -349,8 +361,12 @@ function renderResults(keepFocus = false) {
   reports.forEach((report, i) => {
     const card = el('article', undefined, {class: i ? 'metric topsis' : 'metric'});
     const label = report.nominal_winners.length > 1 ? 'Baseline tie · ' : 'Baseline winner · ';
+    const uncertainty = report.mc_uncertainty.nominal_winner_mass;
+    const se = uncertainty.standard_error;
     card.append(el('h3', methods[i]), el('strong', percent(report.nominal_winner_mass)),
-      el('small', label + report.nominal_winners.join(', ')));
+      el('small', label + report.nominal_winners.join(', ')),
+      el('small', '95% MC interval ' + intervalText(uncertainty) +
+        (se === null ? ' · SE unavailable' : ' · SE ' + (se * 100).toFixed(2) + ' pp')));
     cards.append(card);
   });
   const [first, second] = reports.map(report => report.nominal_winners);

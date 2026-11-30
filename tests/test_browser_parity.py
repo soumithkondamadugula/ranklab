@@ -49,6 +49,14 @@ def test_same_python_draws_produce_same_reports(case):
     for method, actual in zip(METHODS, browser(case, scenarios=scenarios)):
         expected = evaluate(**case, method=method)
         assert actual["nominal_winners"] == expected["nominal_winners"]
+        for metric in ("rank_shares", "pairwise_win_share", "nominal_winner_mass"):
+            for key in ("standard_error", "lower", "upper"):
+                observed = actual["mc_uncertainty"][metric][key]
+                reference = expected["mc_uncertainty"][metric][key]
+                if key == "standard_error" and case["draws"] == 1:
+                    assert observed == reference
+                else:
+                    np.testing.assert_allclose(observed, reference, rtol=0, atol=1e-12)
         for field in ("nominal_winner_mass", "pairwise_win_share"):
             np.testing.assert_allclose(actual[field], expected[field], atol=1e-12, rtol=0)
         for observed, reference in zip(actual["alternatives"], expected["alternatives"]):
@@ -125,3 +133,20 @@ def test_browser_rejects_incorrect_external_draw_count(scenarios):
     with pytest.raises(AssertionError, match="Scenario count"):
         browser(case, scenarios=scenarios)
 
+
+
+def test_browser_fractional_uncertainty_and_tied_winner_set(monkeypatch):
+    from ranklab import core
+
+    xs = [
+        [[0.8], [0.8], [0.3]], [[0.9], [0.5], [0.8]],
+        [[0.5], [0.7], [0.9]], [[0.3], [0.7], [0.7]],
+    ]
+    case = config([[0.8], [0.8], [0.5]], [1], draws=4)
+    monkeypatch.setattr(core, "_sample_utilities", lambda *_: np.asarray(xs))
+    for method, actual in zip(METHODS, browser(case, scenarios=[[x, [1]] for x in xs])):
+        expected = evaluate(**case, method=method)["mc_uncertainty"]
+        for metric in ("rank_shares", "pairwise_win_share", "nominal_winner_mass"):
+            for key in ("standard_error", "lower", "upper"):
+                np.testing.assert_allclose(actual["mc_uncertainty"][metric][key],
+                                           expected[metric][key], rtol=0, atol=1e-15)
