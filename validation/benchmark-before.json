@@ -1,0 +1,177 @@
+{
+  "revision": "6b59797f34187476d68d177d7fe81d96dc07b582",
+  "core_sha256": "eabe0d77babd6d1cbca0ffe8817da1da248462f5f498e1c4845263305886fc9e",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "affinity_cpus": 9,
+  "method": "anchored_topsis",
+  "rng_seed": 217,
+  "concentration": 30,
+  "noise": 0.05,
+  "uncertainty": false,
+  "cases": [
+    {
+      "alternatives": 8,
+      "criteria": 4,
+      "draws": 2000,
+      "runs": [
+        {
+          "seconds": 0.08394397899999717,
+          "peak_mib": 26.375,
+          "numpy": "2.3.5",
+          "winner_share": 0.905
+        },
+        {
+          "seconds": 0.08772710899998515,
+          "peak_mib": 26.25,
+          "numpy": "2.3.5",
+          "winner_share": 0.905
+        },
+        {
+          "seconds": 0.09018844499999545,
+          "peak_mib": 26.25,
+          "numpy": "2.3.5",
+          "winner_share": 0.905
+        }
+      ],
+      "median_seconds": 0.08772710899998515,
+      "median_peak_mib": 26.25
+    },
+    {
+      "alternatives": 8,
+      "criteria": 4,
+      "draws": 20000,
+      "runs": [
+        {
+          "seconds": 0.8384693630000015,
+          "peak_mib": 40.55859375,
+          "numpy": "2.3.5",
+          "winner_share": 0.8981
+        },
+        {
+          "seconds": 0.829599031999976,
+          "peak_mib": 40.55078125,
+          "numpy": "2.3.5",
+          "winner_share": 0.8981
+        },
+        {
+          "seconds": 0.811029517999998,
+          "peak_mib": 40.46484375,
+          "numpy": "2.3.5",
+          "winner_share": 0.8981
+        }
+      ],
+      "median_seconds": 0.829599031999976,
+      "median_peak_mib": 40.55078125
+    },
+    {
+      "alternatives": 8,
+      "criteria": 24,
+      "draws": 20000,
+      "runs": [
+        {
+          "seconds": 1.0386734410000145,
+          "peak_mib": 119.90234375,
+          "numpy": "2.3.5",
+          "winner_share": 0.348
+        },
+        {
+          "seconds": 1.1946051890000149,
+          "peak_mib": 119.90625,
+          "numpy": "2.3.5",
+          "winner_share": 0.348
+        },
+        {
+          "seconds": 1.174099568999992,
+          "peak_mib": 119.90234375,
+          "numpy": "2.3.5",
+          "winner_share": 0.348
+        }
+      ],
+      "median_seconds": 1.174099568999992,
+      "median_peak_mib": 119.90234375
+    },
+    {
+      "alternatives": 24,
+      "criteria": 24,
+      "draws": 20000,
+      "runs": [
+        {
+          "seconds": 3.0857538599999543,
+          "peak_mib": 295.62890625,
+          "numpy": "2.3.5",
+          "winner_share": 0.49565
+        },
+        {
+          "seconds": 2.8677894179999726,
+          "peak_mib": 295.625,
+          "numpy": "2.3.5",
+          "winner_share": 0.49565
+        },
+        {
+          "seconds": 2.8137641680000343,
+          "peak_mib": 295.6015625,
+          "numpy": "2.3.5",
+          "winner_share": 0.49565
+        }
+      ],
+      "median_seconds": 2.8677894179999726,
+      "median_peak_mib": 295.625
+    },
+    {
+      "alternatives": 48,
+      "criteria": 24,
+      "draws": 20000,
+      "runs": [
+        {
+          "seconds": 5.610947027999998,
+          "peak_mib": 559.34375,
+          "numpy": "2.3.5",
+          "winner_share": 0.64605
+        },
+        {
+          "seconds": 5.3421090399999684,
+          "peak_mib": 559.33984375,
+          "numpy": "2.3.5",
+          "winner_share": 0.64605
+        },
+        {
+          "seconds": 5.469208460999994,
+          "peak_mib": 559.328125,
+          "numpy": "2.3.5",
+          "winner_share": 0.64605
+        }
+      ],
+      "median_seconds": 5.469208460999994,
+      "median_peak_mib": 559.33984375
+    },
+    {
+      "alternatives": 96,
+      "criteria": 4,
+      "draws": 2000,
+      "runs": [
+        {
+          "seconds": 0.8556078949999915,
+          "peak_mib": 42.36328125,
+          "numpy": "2.3.5",
+          "winner_share": 0.704
+        },
+        {
+          "seconds": 0.9092746839999677,
+          "peak_mib": 42.3671875,
+          "numpy": "2.3.5",
+          "winner_share": 0.704
+        },
+        {
+          "seconds": 0.8662780410000437,
+          "peak_mib": 42.33984375,
+          "numpy": "2.3.5",
+          "winner_share": 0.704
+        }
+      ],
+      "median_seconds": 0.8662780410000437,
+      "median_peak_mib": 42.36328125
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "seed": 217,
+  "model_draws": 20000,
+  "endpoint_draws": 100000,
+  "convergence": {
+    "draws": [128, 512, 2048, 8192, 32768],
+    "seeds": [31, 67, 109, 163, 217, 269, 331, 397, 463, 541, 607, 677],
+    "utilities": [[1, 0], [0.6, 0.6]],
+    "weights": [0.5, 0.5],
+    "concentration": 4
+  },
+  "sensitivity": {
+    "preference_concentrations": [5, 30, 300],
+    "noise_scales": [0.01, 0.05, 0.12],
+    "number_of_alternatives": [4, 8, 16],
+    "balanced_weights": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333],
+    "capacity_focused_weights": [0.2, 0.2, 0.6],
+    "near_tied_utilities": [[0.61, 0.59, 0.6], [0.59, 0.62, 0.61], [0.6, 0.6, 0.6], [0.58, 0.61, 0.61]],
+    "dominant_utilities": [[0.88, 0.83, 0.86], [0.62, 0.65, 0.61], [0.6, 0.72, 0.64], [0.54, 0.62, 0.69]]
+  },
+  "models": {
+    "gaussian_noise": 0.12,
+    "endpoint_grid": [0, 0.025, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.975, 1],
+    "endpoint_heavy_utilities": [[1, 0.05, 0.7], [0.87, 0.35, 0.68], [0.8, 0.45, 0.59], [0.58, 0.72, 0.52]],
+    "preference_loading": [0.08, 0.04, -0.12]
+  }
+}
