@@ -22,7 +22,7 @@ The demo compares Weighted Sum and Anchored TOPSIS on the same seeded draws. It 
 1. Choose **Sponsorship selection**, **Startup evaluation**, or **Business prioritization**.
 2. Edit the alternatives, criteria, weights, and utilities. Assign higher utility to better outcomes using a fixed 0–1 scale. Set a criterion's weight to zero to exclude it.
 3. Adjust preference concentration, measurement noise, draws, and seed. Select **Run simulation** to refresh both methods.
-4. Compare the baseline winners and their first-place shares. Switch methods to inspect rank distributions, expected ranks, and the pairwise matrix. Select any colored cell for its interpretation.
+4. Compare the baseline winners and their first-place shares. Switch methods to inspect rank distributions, expected ranks, and the pairwise matrix. Select any colored cell for its interpretation, Monte Carlo standard error, and pointwise confidence interval.
 
 To run the demo locally, start a static server from the repository root and open [http://localhost:8000](http://localhost:8000).
 
@@ -72,7 +72,7 @@ Provide utilities on a fixed 0–1 scale where higher is better. Convert costs t
 4. Perturb each normalized utility with independent Gaussian noise and clip it to [0, 1]. The same sampled preference weights apply to all alternatives in a scenario.
 5. Recompute ranking per scenario. Rank groups compare each score with the highest score in its group, using an absolute tolerance of 1e-12. The group splits its occupied rank positions evenly. Pairwise comparisons apply the same tolerance to each pair independently and award ties half a win.
 
-The report contains nominal scores, rank shares, expected rank, pairwise win shares, and the total first-rank share of the nominal winner(s). All estimates are conditional on the specified sampling model. They are not probabilities that a decision is objectively correct or that a sponsor will respond. A tied baseline winner set can retain all first-place mass even when no single member consistently comes first.
+The report contains nominal scores, rank shares, expected rank, pairwise win shares, and the total first-rank share of the nominal winner(s). All estimates are conditional on the specified sampling model. The report adds standard errors and pointwise 95% Hoeffding intervals for rank shares, nominal winner stability, and pairwise win shares. These describe sampling error under the chosen model. Use `uncertainty=False` in Python or `--no-uncertainty` in the CLI for the original schema. A tied baseline winner set can retain all first-place mass even when no single member consistently comes first.
 
 ## Controlled example
 
@@ -85,6 +85,14 @@ Four fictional sponsorship candidates, three criteria, 10,000 scenarios per sett
 | High | 5 | 0.12 | 39.8% | 35.9% |
 
 These are actual simulation outputs, not observations of real organizations. Reproduce them with `python examples/run_experiment.py`; raw results are in `examples/experiment_results.json`. A lower winner share reflects instability under the chosen scenario model, not necessarily a worse scoring method.
+
+## Validation and performance
+
+RankLab scores matched PyMCDM 1.4.0 and Scikit-Criteria 0.9 within `1e-14` after aligning their scales, anchors, and weights. PySensMCDA 2.0.0 reproduced rank shares exactly on 512 shared, untied draws. The unmodified TOPSIS calls chose a different winner on the same sponsorship matrix.
+
+In a case with an exact solution, winner-share RMSE fell from 3.46 to 0.23 percentage points for Weighted Sum and from 3.62 to 0.20 for Anchored TOPSIS as draws increased from 128 to 32,768 across 12 seeds. In the largest utility-memory benchmark (48 alternatives, 24 criteria, 20,000 draws), the audited version used 559.3 MiB and took 5.469 seconds. The batched version with intervals used 41.4 MiB and took 2.163 seconds on the same setup.
+
+See the [validation report](validation/README.md) for formulas, charts, library comparisons, isolated uncertainty studies, raw benchmark results, and reproduction commands. All cases are synthetic.
 
 ## Related work and scope
 
@@ -101,9 +109,9 @@ RankLab is a small educational and practical robustness workflow, not a novel ra
 - Reported shares have Monte Carlo sampling error. For any rank or pairwise share, the standard error is at most `0.5 / sqrt(draws)`, about 0.5 percentage points at 10,000 independent draws.
 - Python seeds must be nonnegative integers. The browser accepts 32-bit unsigned seeds. Simulations with multiple active criteria require each Dirichlet shape to be at least `1e-300`. Very small concentrations naturally produce weights near the simplex vertices.
 - No learned ranking model, real labels, response predictions, or empirical validation yet.
-- Pairwise diagnostics require O(draws × alternatives²) work and O(alternatives²) report space. Python also holds the sampled utility cube in memory. The browser streams scenarios and caps draws and matrix dimensions.
-- Planned: correlated uncertainty, public datasets, comparison against established libraries, and a real sponsorship prioritization experiment.
+- Pairwise diagnostics require O(draws × alternatives²) work and O(alternatives²) report space. Python batches utility scoring while retaining the sampled weight matrix. The browser streams scenarios and caps draws and matrix dimensions.
+- Correlated weights and alternative bounded utility models were evaluated experimentally. Model calibration, public datasets, and real sponsorship outcome validation remain open.
 
 ## Development and provenance
 
-The initial implementation, tests, experiment and documentation were generated with AI assistance. Local tests and the synthetic experiment were executed in the development environment. The web demo, its parity tests, and its documentation were also developed with AI assistance. The preset cases and experimental outputs are synthetic simulations. Real-world validation, independent human review, and external replication are pending.
+The initial implementation, tests, experiment and documentation were generated with AI assistance. Local tests and the synthetic experiment were executed in the development environment. The web demo, its parity tests, and its documentation were also developed with AI assistance. The validation experiments, benchmarks, figures, tests, and accompanying documentation were developed with AI assistance. The preset cases and experimental outputs are synthetic simulations. Real-world validation, independent human review, and external replication are pending.
