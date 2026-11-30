@@ -1,0 +1,350 @@
+import {methods, normalize} from './model.mjs';
+import {presets} from './presets.mjs';
+
+const $ = id => document.getElementById(id);
+const matrix = $('matrix');
+const results = $('results');
+const run = document.querySelector('.run');
+const worker = new Worker(new URL('./worker.mjs', import.meta.url), {type: 'module'});
+const numberFormat = new Intl.NumberFormat('en-US');
+const percent = share => (share * 100).toFixed(1) + '%';
+const maxAlternatives = 10;
+const maxCriteria = 8;
+
+function el(tag, text, attributes = {}) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  return node;
+}
+
+function button(text, click, attributes = {}) {
+  const node = el('button', text, {type: 'button', ...attributes});
+  node.addEventListener('click', click);
+  return node;
+}
+
+let preset = 0;
+let model;
+let revision = 0;
+let completed;
+let pending;
+let methodIndex = 0;
+
+presets.forEach((scenario, i) => {
+  $('presets').append(button(scenario.title, () => loadPreset(i), {class: 'preset', 'aria-pressed': 'false'}));
+});
+
+function loadPreset(index) {
+  preset = index;
+  model = structuredClone(presets[index]);
+  Array.from($('presets').children).forEach((node, i) => node.setAttribute('aria-pressed', i === index));
+  $('prompt').textContent = model.prompt;
+  $('concentration').value = '50';
+  $('noise').value = '0.05';
+  $('draws').value = '10000';
+  $('seed').value = '42';
+  revision++;
+  syncSliders();
+  renderEditor();
+  simulate();
+}
+
+function status(message, error = false) {
+  $('status').textContent = message;
+  $('status').classList.toggle('error', error);
+}
+
+function edited() {
+  revision++;
+  if (completed) $('run-meta').textContent = 'Previous run · ' + numberFormat.format(completed.config.draws) + ' draws';
+  status('Inputs changed. Run the simulation to update results.');
+}
+
+function field({value, label, onEdit, number = false, max, weight = false}) {
+  const input = el('input', undefined, {type: number ? 'number' : 'text', 'aria-label': label});
+  input.value = value;
+  if (!number) input.title = value;
+  if (number) {
+    input.min = '0';
+    if (max !== undefined) input.max = max;
+    input.step = 'any';
+    input.inputMode = 'decimal';
+  } else {
+    input.maxLength = 60;
+  }
+  if (weight) input.className = 'weight';
+  input.addEventListener('input', () => {
+    if (!number) input.title = input.value;
+    onEdit(number ? (input.value === '' ? '' : input.valueAsNumber) : input.value);
+    edited();
+  });
+  return input;
+}
+
+function labelField(value, label, onEdit, removeLabel, onRemove, canRemove) {
+  const wrapper = el('div', undefined, {class: 'name-field'});
+  const remove = button('×', onRemove, {class: 'remove', 'aria-label': removeLabel, title: removeLabel});
+  remove.disabled = !canRemove;
+  wrapper.append(field({value, label, onEdit}), remove);
+  return wrapper;
+}
+
+function renderEditor(focusLabel) {
+  const previousScroll = matrix.querySelector('.scroll')?.scrollLeft ?? 0;
+  const scroll = el('div', undefined, {class: 'scroll'});
+  const table = el('table', undefined, {class: 'editor', 'aria-label': 'Editable criteria, weights and utilities'});
+  table.style.setProperty('--editor-width', (125 + model.criteria.length * 108) + 'px');
+  const heading = table.createTHead().insertRow();
+  heading.append(el('th', 'Alternative', {scope: 'col'}));
+  model.criteria.forEach((name, j) => {
+    const cell = el('th', undefined, {scope: 'col'});
+    cell.append(labelField(name, 'Criterion ' + (j + 1), value => { model.criteria[j] = value; },
+      'Remove criterion ' + (j + 1), () => {
+        model.criteria.splice(j, 1);
+        model.weights.splice(j, 1);
+        model.values.forEach(row => row.splice(j, 1));
+        edited();
+        renderEditor('Criterion ' + (Math.min(j, model.criteria.length - 1) + 1));
+      }, model.criteria.length > 1));
+    heading.append(cell);
+  });
+
+  const body = table.createTBody();
+  const weightRow = body.insertRow();
+  weightRow.append(el('th', 'Weight', {scope: 'row'}));
+  model.weights.forEach((value, j) => {
+    weightRow.insertCell().append(field({
+      value, label: 'Weight for criterion ' + (j + 1), number: true, weight: true,
+      onEdit: weight => { model.weights[j] = weight; },
+    }));
+  });
+
+  model.names.forEach((name, i) => {
+    const row = body.insertRow();
+    const cell = el('th', undefined, {scope: 'row'});
+    cell.append(labelField(name, 'Alternative ' + (i + 1), value => { model.names[i] = value; },
+      'Remove alternative ' + (i + 1), () => {
+        model.names.splice(i, 1);
+        model.values.splice(i, 1);
+        edited();
+        renderEditor('Alternative ' + (Math.min(i, model.names.length - 1) + 1));
+      }, model.names.length > 1));
+    row.append(cell);
+    model.values[i].forEach((value, j) => {
+      row.insertCell().append(field({
+        value, label: 'Utility for alternative ' + (i + 1) + ', criterion ' + (j + 1), number: true, max: 1,
+        onEdit: utility => { model.values[i][j] = utility; },
+      }));
+    });
+  });
+  scroll.append(table);
+  matrix.replaceChildren(scroll);
+  scroll.scrollLeft = previousScroll;
+  if (focusLabel) matrix.querySelector('[aria-label="' + focusLabel + '"]')?.focus();
+  $('add-option').disabled = model.names.length >= maxAlternatives;
+  $('add-criterion').disabled = model.criteria.length >= maxCriteria;
+}
+
+function uniqueName(prefix, names) {
+  let index = 1;
+  while (names.includes(prefix + ' ' + index)) index++;
+  return prefix + ' ' + index;
+}
+
+$('add-option').addEventListener('click', () => {
+  model.names.push(uniqueName('Alternative', model.names));
+  model.values.push(model.criteria.map(() => 0.5));
+  edited();
+  renderEditor('Alternative ' + model.names.length);
+});
+$('add-criterion').addEventListener('click', () => {
+  model.criteria.push(uniqueName('Criterion', model.criteria));
+  model.weights.push(0);
+  model.values.forEach(row => row.push(0.5));
+  edited();
+  renderEditor('Criterion ' + model.criteria.length);
+});
+$('reset').addEventListener('click', () => loadPreset(preset));
+
+function syncSliders() {
+  const position = Number($('concentration').value);
+  const concentration = Math.round(position <= 50
+    ? 30 ** (position / 50)
+    : 30 * 20 ** ((position - 50) / 50));
+  $('concentration-value').value = concentration;
+  $('noise-value').value = Number($('noise').value).toFixed(3).replace(/0$/, '');
+  $('concentration').setAttribute('aria-valuetext', concentration + ' concentration');
+}
+
+for (const id of ['concentration', 'noise', 'draws', 'seed']) {
+  $(id).addEventListener('input', () => {
+    syncSliders();
+    edited();
+  });
+}
+
+function readConfig() {
+  const {names, criteria, values, weights} = structuredClone(model);
+  for (const labels of [names, criteria]) {
+    const trimmed = labels.map(label => label.trim());
+    if (trimmed.some(label => !label) || new Set(trimmed).size !== labels.length) {
+      throw new Error('Give every alternative and criterion a unique, nonempty name.');
+    }
+    labels.splice(0, labels.length, ...trimmed);
+  }
+  if (!values.flat().every(value => Number.isFinite(value) && value >= 0 && value <= 1)) {
+    throw new Error('Enter a utility between 0 and 1 in every cell.');
+  }
+  normalize(weights);
+  for (const id of ['draws', 'seed']) {
+    if (!$(id).value || !$(id).checkValidity()) {
+      throw new Error(id === 'draws' ? 'Draws must be an integer from 1 to 50,000.' : 'Seed must be an integer from 0 to 4,294,967,295.');
+    }
+  }
+  return {names, criteria, weights, values,
+    draws: $('draws').valueAsNumber, seed: $('seed').valueAsNumber,
+    noise: $('noise').valueAsNumber, concentration: Number($('concentration-value').value)};
+}
+
+function simulate() {
+  try {
+    const config = readConfig();
+    pending = {revision, config, preset};
+    worker.postMessage({config, revision});
+    run.disabled = true;
+    results.setAttribute('aria-busy', 'true');
+    status('Simulating both methods…');
+  } catch (error) {
+    status(error.message, true);
+  }
+}
+$('experiment').addEventListener('submit', event => {
+  event.preventDefault();
+  simulate();
+});
+
+function finishRun() {
+  pending = undefined;
+  run.disabled = false;
+  results.setAttribute('aria-busy', 'false');
+}
+worker.onmessage = ({data}) => {
+  if (data.revision !== pending?.revision) return;
+  const snapshot = pending;
+  finishRun();
+  if (data.error) {
+    status(data.error, true);
+    return;
+  }
+  completed = {...snapshot, reports: data.reports};
+  status(revision === snapshot.revision ? 'Simulation complete.' : 'Inputs changed. Run the simulation to update results.');
+  renderResults();
+};
+worker.onerror = () => {
+  finishRun();
+  status('The simulation could not start. Reload the page and try again.', true);
+};
+
+function plotTable(first, columns, title) {
+  const wrapper = el('div', undefined, {class: 'scroll'});
+  const table = el('table', undefined, {class: 'plot', 'aria-label': title});
+  const header = table.createTHead().insertRow();
+  [first, ...columns].forEach(text => header.append(el('th', text, {scope: 'col'})));
+  wrapper.append(table);
+  return {wrapper, body: table.createTBody()};
+}
+
+function heatCell(share, description, output, diverging = false) {
+  const node = button(percent(share), () => {
+    const selected = node.closest('table').querySelector('[aria-pressed="true"]');
+    selected?.setAttribute('aria-pressed', 'false');
+    node.setAttribute('aria-pressed', 'true');
+    output.textContent = description;
+  }, {class: 'cell', 'aria-label': description, 'aria-pressed': 'false', title: description});
+  const intensity = diverging ? Math.abs(share - 0.5) * 2 : share;
+  const hue = (diverging && share < 0.5) || methodIndex === 1 && !diverging ? '155, 101, 27' : '32, 89, 68';
+  node.style.backgroundColor = 'rgba(' + hue + ', ' + (0.04 + intensity * 0.34) + ')';
+  return node;
+}
+
+function distribution(report) {
+  const n = report.alternatives.length;
+  const columns = Array.from({length: n}, (_, i) => '#' + (i + 1));
+  const {wrapper, body} = plotTable('Alternative', [...columns, 'Avg. rank', 'Baseline'], 'Rank distribution');
+  const detail = el('small', 'Select a cell to inspect its rank share.', {id: 'cell-detail', 'aria-live': 'polite'});
+  for (const alternative of report.alternatives) {
+    const row = body.insertRow();
+    row.append(el('th', alternative.name, {scope: 'row'}));
+    alternative.rank_shares.forEach((share, rank) => {
+      const description = alternative.name + ' took rank ' + (rank + 1) + ' in ' + percent(share) + ' of simulated rank mass.';
+      row.insertCell().append(heatCell(share, description, detail));
+    });
+    row.insertCell().append(el('span', alternative.expected_rank.toFixed(2), {class: 'value'}));
+    row.insertCell().append(el('span', alternative.nominal_score.toFixed(3), {class: 'value'}));
+  }
+  return [wrapper, detail];
+}
+
+function pairwise(report, open) {
+  const details = el('details');
+  details.open = open;
+  details.append(el('summary', 'Pairwise comparisons'));
+  details.append(el('small', 'Read across a row to see how often its alternative beats each column. Ties count as half a win.'));
+  const names = report.alternatives.map(item => item.name);
+  const columns = names.map((_, i) => String.fromCharCode(65 + i));
+  const {wrapper, body} = plotTable('Alternative', columns, 'Pairwise win share');
+  Array.from(wrapper.querySelectorAll('thead th')).slice(1).forEach((header, i) => {
+    header.title = names[i];
+    header.append(el('span', ' ' + names[i], {class: 'visually-hidden'}));
+  });
+  const detail = el('small', 'Select a matchup to see the exact share.', {'aria-live': 'polite'});
+  report.pairwise_win_share.forEach((shares, i) => {
+    const row = body.insertRow();
+    row.append(el('th', columns[i] + ' · ' + names[i], {scope: 'row'}));
+    shares.forEach((share, j) => {
+      const cell = row.insertCell();
+      if (i === j) cell.textContent = '—';
+      else cell.append(heatCell(share, names[i] + ' vs. ' + names[j] + ' · ' + percent(share) + ' win share', detail, true));
+    });
+  });
+  details.append(wrapper, detail);
+  return details;
+}
+
+function renderResults(keepFocus = false) {
+  const {reports, config, preset: scenario} = completed;
+  const keepPairwise = results.querySelector('details')?.open ?? false;
+  $('run-meta').textContent = completed.revision === revision
+    ? numberFormat.format(config.draws) + ' draws · seed ' + config.seed
+    : 'Previous run · ' + numberFormat.format(config.draws) + ' draws';
+  $('run-meta').title = presets[scenario].title + ' · concentration ' + config.concentration + ' · noise ' + config.noise;
+
+  const cards = el('div', undefined, {class: 'cards'});
+  reports.forEach((report, i) => {
+    const card = el('article', undefined, {class: i ? 'metric topsis' : 'metric'});
+    const label = report.nominal_winners.length > 1 ? 'Baseline tie · ' : 'Baseline winner · ';
+    card.append(el('h3', methods[i]), el('strong', percent(report.nominal_winner_mass)),
+      el('small', label + report.nominal_winners.join(', ')));
+    cards.append(card);
+  });
+  const sameWinners = reports[0].nominal_winners.join('\u0000') === reports[1].nominal_winners.join('\u0000');
+  const summary = el('p',
+    (sameWinners ? 'Both methods agree on the baseline winner set. ' : 'The methods disagree on the baseline winner set. ') +
+    'The percentages show its share of first place across draws.', {class: 'summary'});
+  const heading = el('div', undefined, {class: 'fig-heading'});
+  const toolbar = el('div', undefined, {class: 'view-options', role: 'group', 'aria-label': 'Scoring method'});
+  methods.forEach((method, i) => {
+    toolbar.append(button(method, () => {
+      methodIndex = i;
+      renderResults(true);
+    }, {'aria-pressed': i === methodIndex}));
+  });
+  heading.append(el('h3', 'Rank distribution'), toolbar);
+  const report = reports[methodIndex];
+  const note = el('small', 'Each row shows where an alternative lands across draws. Lower average rank is better.', {class: 'figure-note'});
+  results.replaceChildren(cards, summary, heading, note, ...distribution(report), pairwise(report, keepPairwise));
+  if (keepFocus) toolbar.children[methodIndex].focus();
+}
+
+loadPreset(preset);

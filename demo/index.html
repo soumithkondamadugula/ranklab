@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RankLab is an interactive decision experiment. Compare rankings under uncertain preferences and utilities.">
+  <title>RankLab — Ranking under uncertainty</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="data:,">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a class="wordmark" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>RankLab</a>
+      <nav aria-label="Main navigation">
+        <a href="#method">Methodology</a>
+        <a href="https://github.com/soumithkondamadugula/ranklab">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow">AI Decision Intelligence / Ranking</p>
+      <h1 id="title">How stable is your ranking?</h1>
+      <p>Compare two decision methods and see which alternatives hold up when priorities shift or estimates change.</p>
+    </section>
+
+    <section class="scenarios" aria-label="Scenario presets">
+      <div class="scenario-options" id="presets"></div>
+      <p id="prompt"></p>
+    </section>
+
+    <div class="workspace">
+      <form id="experiment" class="panel inputs" novalidate>
+        <div class="panel-heading">
+          <h2>Model inputs</h2>
+          <button type="button" class="quiet" id="reset">Reset preset</button>
+        </div>
+        <p class="lede">Use a fixed 0–1 utility scale. Higher means better. Preset values are fictional.</p>
+        <div id="matrix"></div>
+        <div class="input-actions">
+          <button type="button" class="outline" id="add-option">+ Alternative</button>
+          <button type="button" class="outline" id="add-criterion">+ Criterion</button>
+        </div>
+        <fieldset>
+          <legend>Uncertainty</legend>
+          <label for="concentration">Preference concentration <output id="concentration-value" for="concentration">30</output></label>
+          <input type="range" id="concentration" min="0" max="100" value="50" aria-describedby="concentration-help">
+          <small id="concentration-help">Lower values allow weights to vary more across draws.</small>
+          <label for="noise">Measurement noise <output id="noise-value" for="noise">0.05</output></label>
+          <input type="range" id="noise" min="0" max="0.30" step="0.005" value="0.05" aria-describedby="noise-help">
+          <small id="noise-help">Standard deviation of utility noise before clipping.</small>
+          <div class="run-settings">
+            <label>Draws<input type="number" id="draws" min="1" max="50000" step="1" value="10000"></label>
+            <label>Random seed<input type="number" id="seed" min="0" max="4294967295" step="1" value="42"></label>
+          </div>
+        </fieldset>
+        <button type="submit" class="run">Run simulation <span aria-hidden="true">→</span></button>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="panel results" aria-labelledby="results-heading">
+        <div class="panel-heading">
+          <h2 id="results-heading">Simulation results</h2>
+          <span id="run-meta" class="meta"></span>
+        </div>
+        <div id="results" aria-busy="true">
+          <p class="lede">Running the sponsorship example…</p>
+        </div>
+      </section>
+    </div>
+
+    <section id="method" class="methodology" aria-labelledby="method-title">
+      <p class="eyebrow">Methodology</p>
+      <h2 id="method-title">Read the results</h2>
+      <div class="method-grid">
+        <article><h3>Two scoring rules</h3><p>Weighted Sum adds each utility times its normalized weight. Anchored TOPSIS compares weighted Euclidean distances to fixed all-zero and all-one utility profiles. Both use the same sampled inputs on each draw.</p></article>
+        <article><h3>What a draw changes</h3><p>Dirichlet sampling varies the weights around the chosen preferences. Criteria at zero weight stay excluded. Independent Gaussian noise perturbs each utility, then values are clipped to the 0–1 range.</p></article>
+        <article><h3>What the shares measure</h3><p>Winner stability is the first-rank share of the baseline winner or tied baseline winners. Expected rank is the mean position across draws. Ties split occupied ranks and count as half a pairwise win.</p></article>
+        <article><h3>Where the model stops</h3><p>Preset data is fictional. Shares depend on your inputs, the sampling assumptions, and the number of draws. They don’t predict sponsor responses or establish that a decision will succeed. Browser and Python random streams differ.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer class="frame">RankLab <span>Open-source decision research demo</span></footer>
+</body>
+</html>

@@ -4,6 +4,25 @@
 
 RankLab is an experimental Python toolkit for decision ranking under uncertain preferences and criterion values. It compares weighted-sum scoring with a fixed-anchor TOPSIS-style method, then estimates how frequently each alternative occupies each rank under explicitly modeled uncertainty.
 
+## Interactive web demo
+
+The demo compares Weighted Sum and Anchored TOPSIS on the same seeded draws. It runs entirely in a browser worker and needs no API keys, account, or runtime dependencies.
+
+1. Choose **Sponsorship selection**, **Startup evaluation**, or **Business prioritization**.
+2. Edit the alternatives, criteria, weights, and utilities. Assign higher utility to better outcomes using a fixed 0–1 scale. Set a criterion's weight to zero to exclude it.
+3. Adjust preference concentration, measurement noise, draws, and seed. Select **Run simulation** to refresh both methods.
+4. Compare the baseline winners and their first-place shares. Switch methods to inspect rank distributions, expected ranks, and the pairwise matrix. Select any colored cell for its interpretation.
+
+To run the demo locally, start a static server from the repository root and open [http://localhost:8000](http://localhost:8000).
+
+```bash
+python -m http.server 8000 --directory demo
+```
+
+### Browser parity
+
+Run `python -m pytest -q` with Node.js 22+ available on your PATH to include the browser parity tests. They compare scores, winner shares, expected ranks, rank distributions, pairwise shares, and mean sampled scores against Python on identical draws. Separate checks cover sampling moments and compare the browser's three sponsorship runs with the published Python experiments within a four-percentage-point tolerance for rank and pairwise shares. Given a seed, the browser reruns its own sample stream deterministically. NumPy and JavaScript use different random generators.
+
 ## Install and run
 
 Python 3.10+; NumPy is the only runtime dependency. No API keys or paid services required.
@@ -70,8 +89,8 @@ RankLab is a small educational and practical robustness workflow, not a novel ra
 - Independent, clipped Gaussian errors and Dirichlet weights are modeling assumptions; calibrate them against real observations before operational use.
 - No learned ranking model, real labels, response predictions, or empirical validation yet.
 - Reports require O(draws × alternatives²) work for rank and pairwise diagnostics; intended for small candidate sets.
-- Planned: interactive visualization, correlated uncertainty, public datasets, comparison against established libraries, and a real sponsorship prioritization experiment.
+- Planned: correlated uncertainty, public datasets, comparison against established libraries, and a real sponsorship prioritization experiment.
 
 ## Development and provenance
 
-The initial implementation, tests, experiment and documentation were generated with AI assistance. Local tests and the synthetic experiment were executed in the development environment. Independent human review and external replication are pending.
+The initial implementation, tests, experiment and documentation were generated with AI assistance. Local tests and the synthetic experiment were executed in the development environment. The web demo, its parity tests, and its documentation were also developed with AI assistance. The preset cases and experimental outputs are synthetic simulations. Real-world validation, independent human review, and external replication are pending.
