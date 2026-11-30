@@ -54,9 +54,23 @@ function status(message, error = false) {
   $('status').classList.toggle('error', error);
 }
 
+function drawLabel(draws) {
+  return numberFormat.format(draws) + (draws === 1 ? ' draw' : ' draws');
+}
+
+function markPreviousRun() {
+  if (completed && completed.revision !== revision) {
+    $('run-meta').textContent = 'Previous run · ' + drawLabel(completed.config.draws);
+  }
+}
+
 function edited() {
   revision++;
-  if (completed) $('run-meta').textContent = 'Previous run · ' + numberFormat.format(completed.config.draws) + ' draws';
+  if (pending) {
+    finishRun();
+    showIdleResults();
+  }
+  markPreviousRun();
   status('Inputs changed. Run the simulation to update results.');
 }
 
@@ -227,14 +241,19 @@ function finishRun() {
   results.setAttribute('aria-busy', 'false');
 }
 
+function showIdleResults() {
+  if (!completed) results.replaceChildren(el('p', 'Run the simulation to see results.', {class: 'lede'}));
+}
+
 function showRunError(message) {
   status(message, true);
-  if (!completed) results.replaceChildren(el('p', 'Run the simulation to see results.', {class: 'lede'}));
+  showIdleResults();
 }
 
 function simulate() {
   if (pending?.revision === revision) return;
   finishRun();
+  markPreviousRun();
   try {
     const config = readConfig();
     const worker = new Worker(new URL('./worker.mjs', import.meta.url), {type: 'module'});
@@ -334,7 +353,7 @@ function pairwise(report, open) {
     header.title = names[i];
     header.append(el('span', ' ' + names[i], {class: 'visually-hidden'}));
   });
-  const detail = el('small', 'Select a matchup to see the exact share.', {'aria-live': 'polite'});
+  const detail = el('small', 'Select a matchup to inspect its share and sampling error.', {'aria-live': 'polite'});
   report.pairwise_win_share.forEach((shares, i) => {
     const row = body.insertRow();
     row.append(el('th', columns[i] + ' · ' + names[i], {scope: 'row'}));
@@ -353,8 +372,8 @@ function renderResults(keepFocus = false) {
   const {reports, config, preset: scenario} = completed;
   const keepPairwise = results.querySelector('details')?.open ?? false;
   $('run-meta').textContent = completed.revision === revision
-    ? numberFormat.format(config.draws) + ' draws · seed ' + config.seed
-    : 'Previous run · ' + numberFormat.format(config.draws) + ' draws';
+    ? drawLabel(config.draws) + ' · seed ' + config.seed
+    : 'Previous run · ' + drawLabel(config.draws);
   $('run-meta').title = presets[scenario].title + ' · concentration ' + config.concentration + ' · noise ' + config.noise;
 
   const cards = el('div', undefined, {class: 'cards'});
@@ -386,7 +405,10 @@ function renderResults(keepFocus = false) {
   const report = reports[methodIndex];
   const note = el('small', 'Each row distributes 100% of rank mass across positions. Darker cells indicate higher shares. Lower average rank is better.', {class: 'figure-note'});
   note.append(el('span', ' Scroll across for more columns.', {class: 'scroll-note'}));
-  results.replaceChildren(cards, summary, heading, note, ...distribution(report), pairwise(report, keepPairwise));
+  const samplingNote = el('small',
+    'Intervals and standard errors describe sampling error under the simulation model. Predictions about real-world outcomes require separate evidence.',
+    {id: 'sampling-note', class: 'figure-note'});
+  results.replaceChildren(cards, summary, samplingNote, heading, note, ...distribution(report), pairwise(report, keepPairwise));
   if (keepFocus) toolbar.children[methodIndex].focus();
 }
 

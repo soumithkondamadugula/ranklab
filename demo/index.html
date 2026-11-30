@@ -77,7 +77,7 @@
         <article><h3>Two scoring rules</h3><p>Weighted Sum adds each utility times its normalized weight. Anchored TOPSIS compares weighted Euclidean distances to fixed all-zero and all-one utility profiles. Both use the same sampled inputs on each draw.</p></article>
         <article><h3>What a draw changes</h3><p>Dirichlet sampling varies the weights around the chosen preferences. Criteria at zero weight stay excluded. Independent Gaussian noise perturbs each utility, then values are clipped to the 0–1 range.</p></article>
         <article><h3>What the shares measure</h3><p>Winner stability is the first-rank share of the baseline winner or tied baseline winners. Expected rank is the mean position across draws. Ties split occupied ranks and count as half a pairwise win.</p></article>
-        <article><h3>Where the model stops</h3><p>Preset data is fictional. Shares depend on your inputs, the sampling assumptions, and the number of draws. They don’t predict sponsor responses or establish that a decision will succeed. The 95% Monte Carlo intervals cover sampling error for each estimate under the model. Browser and Python random streams differ.</p></article>
+        <article><h3>Where the model stops</h3><p>Preset data is fictional. Shares depend on your inputs, the sampling assumptions, and the number of draws. They don’t predict sponsor responses or establish that a decision will succeed. The 95% Monte Carlo intervals cover sampling error for each estimate under the model. SE is standard error, expressed in percentage points. Browser and Python random streams differ.</p></article>
       </div>
     </section>
   </main>

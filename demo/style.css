@@ -146,3 +146,5 @@ footer span { color: var(--muted); }
   .method-grid { grid-template-columns: 1fr; gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+#sampling-note { margin: -14px 0 20px; }
