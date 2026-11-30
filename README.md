@@ -62,6 +62,4 @@ The Python engine is in `src/ranklab/core.py`. The browser worker runs the JavaS
 
 Preference and measurement uncertainty follow explicit modeling assumptions. The reported intervals describe finite simulation sampling error under those assumptions. The presets and validation experiments are synthetic. Real-world calibration and outcome validation remain open.
 
-## Provenance
-
-Developed with substantial AI assistance. Reported benchmarks come from executed code; independent human review and external replication remain pending. See [development provenance](docs/development.md#provenance).
+Reported benchmarks come from executed code; independent human review and external replication remain pending.
