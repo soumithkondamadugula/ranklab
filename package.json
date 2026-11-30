@@ -2,9 +2,11 @@
   "name": "ranklab-browser-tests",
   "private": true,
   "type": "module",
-  "scripts": { "test:browser": "playwright test" },
+  "scripts": {
+    "test:browser": "playwright test"
+  },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.65.1"
+    "@playwright/test": "1.63.0"
   }
 }

@@ -47,6 +47,8 @@ Playwright serves `demo/` locally. Run a single engine with `npm run test:browse
 RANKLAB_TEST_URL=https://ranklab-demo.vercel.app/ npm run test:browser -- --project=chromium
 ```
 
+The browser tests pin Playwright 1.63.0 because its Firefox build predates the accessibility crash reported in [Playwright #44135](https://github.com/microsoft/playwright/issues/44135). The same axe-core rules and assertions run on all three engines.
+
 GitHub Actions runs the Python suite and all three Playwright engines on pushes and pull requests. Failed tests retain traces and screenshots. The maximum-size test records runtime and animation frames while the worker is calculating. It checks responsiveness and completion within a guard timeout. Results depend on the browser and hardware.
 
 The browser suite includes viewport emulation, sampled keyboard interactions, and axe-core scans on desktop and mobile. These checks cover common failures. Physical-device and assistive-technology testing remain open. The Python comparison injects four identical scenarios, including a tie, so it checks displayed values independently of cross-runtime random streams.
